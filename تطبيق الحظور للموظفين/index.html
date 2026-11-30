@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>معهد دار العطاء / فرع العربي | نظام إدارة الحضور والانصراف الذكي</title>
+    <!-- PWA Theme & Splash Colors -->
+    <meta name="theme-color" content="#0a1f44">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="معهد دار العطاء">
     <!-- Favicon & App Icon for Desktop / Home Screen -->
     <link rel="icon" type="image/jpeg" href="icon-512.jpg">
     <link rel="apple-touch-icon" href="icon-512.jpg">
@@ -80,6 +85,18 @@
     </style>
 </head>
 <body class="antialiased selection:bg-brand-600 selection:text-white">
+    <!-- Instant Branded Splash Screen -->
+    <div id="splash-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-[#0a1f44] via-[#124ab0] to-[#0f172a] text-white transition-opacity duration-500">
+        <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white p-2.5 shadow-2xl mb-5 flex items-center justify-center animate-pulse">
+            <img id="splash-logo" src="icon-512.jpg" alt="شعار معهد دار العطاء" class="w-full h-full object-contain rounded-2xl">
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black tracking-wide mb-1.5">معهد دار العطاء / فرع العربي</h1>
+        <p class="text-xs sm:text-sm text-sky-200 font-bold mb-6">نظام إدارة الحضور والانصراف الذكي</p>
+        <div class="w-40 h-1.5 bg-white/15 rounded-full overflow-hidden">
+            <div class="h-full bg-sky-400 rounded-full animate-[loadingBar_0.9s_ease-in-out_forwards]" style="width: 100%;"></div>
+        </div>
+    </div>
+
     <div id="app"></div>
 
     <!-- Custom Toast Container -->
@@ -327,19 +344,9 @@
         // =========================================================================
         let db = null;
         let auth = null;
-        let appId = 'dar-alataa-attendance';
+        let appId = 'dar-alattaa-center';
         let useCloudSync = false;
         const CUSTOM_FIREBASE_KEY = 'dar_alattaa_custom_firebase_config';
-
-        const INTEGRATED_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyA4Glc3MasWtkHp3TAXRPqWU_-_y6pM6B8",
-            authDomain: "dar-alataa-attendance.firebaseapp.com",
-            projectId: "dar-alataa-attendance",
-            storageBucket: "dar-alataa-attendance.firebasestorage.app",
-            messagingSenderId: "254764778242",
-            appId: "1:254764778242:web:4cf926350313fe89bff81b",
-            measurementId: "G-GN895QVG49"
-        };
 
         function loadFromLocalStorage() {
             try {
@@ -381,7 +388,7 @@
             } catch (e) {
                 console.warn('Custom firebase config read error:', e);
             }
-            return INTEGRATED_FIREBASE_CONFIG;
+            return null;
         }
 
         async function initDataLayer() {
@@ -398,7 +405,7 @@
             try {
                 const fbConfig = resolveFirebaseConfig();
                 if (fbConfig && fbConfig.apiKey) {
-                    appId = typeof __app_id !== 'undefined' ? __app_id : (fbConfig.projectId || 'dar-alataa-attendance');
+                    appId = typeof __app_id !== 'undefined' ? __app_id : (fbConfig.projectId || 'dar-alattaa-center');
                     const app = initializeApp(fbConfig);
                     auth = getAuth(app);
                     db = getFirestore(app);
@@ -2690,7 +2697,22 @@
         }
 
         setupDesktopAppIcon();
-        initDataLayer();
+        const splashLogo = document.getElementById('splash-logo');
+        if (splashLogo) {
+            splashLogo.onerror = function() {
+                this.onerror = null;
+                this.src = DEFAULT_SVG_LOGO;
+            };
+        }
+        initDataLayer().finally(() => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if (splash) {
+                    splash.classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => splash.remove(), 500);
+                }
+            }, 650);
+        });
     </script>
 </body>
 </html>
