@@ -10,8 +10,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="معهد دار العطاء">
     <!-- Favicon & App Icon for Desktop / Home Screen -->
-    <link rel="icon" type="image/jpeg" href="icon-512.jpg">
-    <link rel="apple-touch-icon" href="icon-512.jpg">
+    <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="">
+    <link id="dynamic-apple-icon" rel="apple-touch-icon" href="">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Font: Cairo -->
@@ -71,6 +71,10 @@
             background: #cbd5e1;
             border-radius: 9999px;
         }
+        @keyframes loadingBar {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(0%); }
+        }
         @media print {
             .no-print {
                 display: none !important;
@@ -87,8 +91,8 @@
 <body class="antialiased selection:bg-brand-600 selection:text-white">
     <!-- Instant Branded Splash Screen -->
     <div id="splash-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-[#0a1f44] via-[#124ab0] to-[#0f172a] text-white transition-opacity duration-500">
-        <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white p-2.5 shadow-2xl mb-5 flex items-center justify-center animate-pulse">
-            <img id="splash-logo" src="icon-512.jpg" alt="شعار معهد دار العطاء" class="w-full h-full object-contain rounded-2xl">
+        <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white p-2.5 shadow-2xl mb-5 flex items-center justify-center">
+            <img id="splash-logo" src="" alt="شعار معهد دار العطاء" class="w-full h-full object-contain rounded-2xl">
         </div>
         <h1 class="text-xl sm:text-2xl font-black tracking-wide mb-1.5">معهد دار العطاء / فرع العربي</h1>
         <p class="text-xs sm:text-sm text-sky-200 font-bold mb-6">نظام إدارة الحضور والانصراف الذكي</p>
@@ -142,6 +146,14 @@
             <path d="M258,226 C242,258 202,274 164,282 L174,296 C215,284 248,262 264,232 Z" fill="#0a1f44"/>
         </svg>
         `)}`;
+
+        // Apply embedded logo immediately to favicon, apple icon, and splash screen
+        const faviconEl = document.getElementById('dynamic-favicon');
+        const appleIconEl = document.getElementById('dynamic-apple-icon');
+        const splashLogoEl = document.getElementById('splash-logo');
+        if (faviconEl) faviconEl.href = DEFAULT_SVG_LOGO;
+        if (appleIconEl) appleIconEl.href = DEFAULT_SVG_LOGO;
+        if (splashLogoEl) splashLogoEl.src = DEFAULT_SVG_LOGO;
 
         // =========================================================================
         // 2. TIME & DATE UTILITIES (12-HOUR SYSTEM WITH ARABIC AM/PM)
@@ -2673,6 +2685,15 @@
         // Start Application
         function setupDesktopAppIcon() {
             try {
+                const activeIcon = (state.settings && state.settings.logoUrl && state.settings.logoUrl.startsWith('data:image'))
+                    ? state.settings.logoUrl
+                    : DEFAULT_SVG_LOGO;
+                if (faviconEl) faviconEl.href = activeIcon;
+                if (appleIconEl) appleIconEl.href = activeIcon;
+
+                const existingManifest = document.querySelector('link[rel="manifest"]');
+                if (existingManifest) existingManifest.remove();
+
                 const manifest = {
                     name: state.settings.centerName || 'معهد دار العطاء / فرع العربي',
                     short_name: 'معهد دار العطاء',
@@ -2681,8 +2702,8 @@
                     background_color: '#0a1f44',
                     theme_color: '#165ed8',
                     icons: [
-                        { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-                        { src: 'icon-512.jpg', sizes: '512x512', type: 'image/jpeg' }
+                        { src: activeIcon, sizes: '192x192', type: 'image/svg+xml' },
+                        { src: activeIcon, sizes: '512x512', type: 'image/svg+xml' }
                     ]
                 };
                 const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
@@ -2697,13 +2718,6 @@
         }
 
         setupDesktopAppIcon();
-        const splashLogo = document.getElementById('splash-logo');
-        if (splashLogo) {
-            splashLogo.onerror = function() {
-                this.onerror = null;
-                this.src = DEFAULT_SVG_LOGO;
-            };
-        }
         initDataLayer().finally(() => {
             setTimeout(() => {
                 const splash = document.getElementById('splash-screen');
@@ -2711,7 +2725,7 @@
                     splash.classList.add('opacity-0', 'pointer-events-none');
                     setTimeout(() => splash.remove(), 500);
                 }
-            }, 650);
+            }, 900);
         });
     </script>
 </body>
