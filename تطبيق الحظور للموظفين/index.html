@@ -1,0 +1,2696 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>معهد دار العطاء / فرع العربي | نظام إدارة الحضور والانصراف الذكي</title>
+    <!-- Favicon & App Icon for Desktop / Home Screen -->
+    <link rel="icon" type="image/jpeg" href="icon-512.jpg">
+    <link rel="apple-touch-icon" href="icon-512.jpg">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef6ff',
+                            100: '#d9eaff',
+                            200: '#bcdbff',
+                            300: '#8ec5ff',
+                            400: '#59a5ff',
+                            500: '#3381ff',
+                            600: '#165ed8',
+                            700: '#124ab0',
+                            800: '#143f91',
+                            900: '#0a1f44',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f4f7fb;
+            color: #0f172a;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 10px 30px -5px rgba(10, 31, 68, 0.06);
+        }
+        .brand-gradient {
+            background: linear-gradient(135deg, #0a1f44 0%, #165ed8 65%, #00b4d8 100%);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: #ffffff !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-600 selection:text-white">
+    <div id="app"></div>
+
+    <!-- Custom Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Modal Container -->
+    <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"></div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // =========================================================================
+        // 1. EMBEDDED SVG FALLBACK LOGO & BRAND ASSETS
+        // =========================================================================
+        const DEFAULT_SVG_LOGO = `data:image/svg+xml;utf8,${encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+            <defs>
+                <radialGradient id="globeGrad" cx="45%" cy="40%" r="55%">
+                    <stop offset="0%" stop-color="#22d3ee"/>
+                    <stop offset="55%" stop-color="#0284c7"/>
+                    <stop offset="100%" stop-color="#0a1f44"/>
+                </radialGradient>
+                <path id="topArc" d="M 45,155 A 115,115 0 1,1 275,155" />
+            </defs>
+            <circle cx="160" cy="160" r="154" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+            <text fill="#0a1f44" font-family="Georgia, serif" font-size="18.5" font-weight="bold" letter-spacing="0.4">
+                <textPath href="#topArc" startOffset="50%" text-anchor="middle">Dar Al-attaa Institute</textPath>
+            </text>
+            <circle cx="160" cy="152" r="84" fill="url(#globeGrad)"/>
+            <path d="M115,105 Q135,95 148,118 T138,158 T128,205 Q112,190 110,160 T115,105 Z" fill="#082f6e" opacity="0.85"/>
+            <path d="M185,115 Q215,105 232,135 T218,188 T190,210 Q178,180 185,115 Z" fill="#082f6e" opacity="0.85"/>
+            <g transform="translate(0, 6)">
+                <circle cx="95" cy="222" r="6" fill="#16a34a"/><path d="M84,230 L106,230 L102,248 L88,248 Z" fill="#16a34a"/>
+                <circle cx="121" cy="230" r="6" fill="#0284c7"/><path d="M110,238 L132,238 L128,256 L114,256 Z" fill="#0284c7"/>
+                <circle cx="147" cy="235" r="6" fill="#dc2626"/><path d="M136,243 L158,243 L154,261 L140,261 Z" fill="#dc2626"/>
+                <circle cx="173" cy="235" r="6" fill="#eab308"/><path d="M162,243 L184,243 L180,261 L166,261 Z" fill="#eab308"/>
+                <circle cx="199" cy="230" r="6" fill="#f97316"/><path d="M188,238 L210,238 L206,256 L192,256 Z" fill="#f97316"/>
+                <circle cx="225" cy="222" r="6" fill="#16a34a"/><path d="M214,230 L236,230 L232,248 L218,248 Z" fill="#16a34a"/>
+            </g>
+            <path d="M62,226 C78,258 118,274 156,282 L146,296 C105,284 72,262 56,232 Z" fill="#0a1f44"/>
+            <path d="M258,226 C242,258 202,274 164,282 L174,296 C215,284 248,262 264,232 Z" fill="#0a1f44"/>
+        </svg>
+        `)}`;
+
+        // =========================================================================
+        // 2. TIME & DATE UTILITIES (12-HOUR SYSTEM WITH ARABIC AM/PM)
+        // =========================================================================
+        function getTodayStr() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function getCurrentMonthStr() {
+            return getTodayStr().slice(0, 7);
+        }
+
+        function getCurrentTime24() {
+            const d = new Date();
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function formatTime12Ar(time24) {
+            if (!time24 || !time24.includes(':')) return '--:--';
+            const [hStr, mStr] = time24.split(':');
+            let h = parseInt(hStr, 10);
+            const m = String(parseInt(mStr, 10)).padStart(2, '0');
+            const period = h >= 12 ? 'م' : 'ص';
+            h = h % 12;
+            if (h === 0) h = 12;
+            return `${String(h).padStart(2, '0')}:${m} ${period}`;
+        }
+
+        function formatLiveClock12() {
+            const d = new Date();
+            let h = d.getHours();
+            const m = String(d.getMinutes()).padStart(2, '0');
+            const s = String(d.getSeconds()).padStart(2, '0');
+            const period = h >= 12 ? 'م' : 'ص';
+            h = h % 12;
+            if (h === 0) h = 12;
+            return `${String(h).padStart(2, '0')}:${m}:${s} ${period}`;
+        }
+
+        function timeToMinutes(time24) {
+            if (!time24 || !time24.includes(':')) return 0;
+            const [h, m] = time24.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function parse12To24(hour12, minute, period) {
+            let h = parseInt(hour12, 10);
+            const m = String(parseInt(minute, 10)).padStart(2, '0');
+            if (period === 'PM' && h < 12) h += 12;
+            if (period === 'AM' && h === 12) h = 0;
+            return `${String(h).padStart(2, '0')}:${m}`;
+        }
+
+        function extract12Parts(time24) {
+            if (!time24 || !time24.includes(':')) return { hour: '08', minute: '00', period: 'AM' };
+            const [hStr, mStr] = time24.split(':');
+            let h = parseInt(hStr, 10);
+            const period = h >= 12 ? 'PM' : 'AM';
+            h = h % 12;
+            if (h === 0) h = 12;
+            return {
+                hour: String(h).padStart(2, '0'),
+                minute: String(parseInt(mStr, 10)).padStart(2, '0'),
+                period
+            };
+        }
+
+        function formatArabicDate(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return d.toLocaleDateString('ar-IQ', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function calculateWorkedHours(checkIn24, checkOut24) {
+            if (!checkIn24 || !checkOut24) return 0;
+            const start = timeToMinutes(checkIn24);
+            const end = timeToMinutes(checkOut24);
+            if (end <= start) return 0;
+
+            let totalMins = end - start;
+            const bStart = timeToMinutes(state.settings.breakStart);
+            const bEnd = timeToMinutes(state.settings.breakEnd);
+            const overlapStart = Math.max(start, bStart);
+            const overlapEnd = Math.min(end, bEnd);
+            if (overlapEnd > overlapStart) {
+                totalMins -= (overlapEnd - overlapStart);
+            }
+            return Math.max(0, +(totalMins / 60).toFixed(2));
+        }
+
+        // =========================================================================
+        // 3. APPLICATION STATE & SEED DATA
+        // =========================================================================
+        const LOCAL_STORAGE_KEY = 'dar_alattaa_hr_v2';
+        const DEVICE_BINDING_KEY = 'dar_alattaa_device_binding_v1';
+
+        function getBoundDeviceFromStorage() {
+            try {
+                const raw = localStorage.getItem(DEVICE_BINDING_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveBoundDeviceToStorage(empId, locked = false) {
+            try {
+                if (!empId) {
+                    localStorage.removeItem(DEVICE_BINDING_KEY);
+                } else {
+                    localStorage.setItem(DEVICE_BINDING_KEY, JSON.stringify({ employeeId: empId, locked: Boolean(locked) }));
+                }
+            } catch (e) {
+                console.warn('Device binding save warning:', e);
+            }
+        }
+
+        const initialBinding = getBoundDeviceFromStorage();
+
+        const defaultSettings = {
+            centerName: 'معهد دار العطاء / فرع العربي',
+            centerSubtitle: 'Dar Al-attaa Institute • الفرع العربي',
+            adminPin: '1234',
+            shiftStart: '08:00',
+            shiftEnd: '15:00',
+            graceMinutes: 15,
+            breakStart: '13:00', // 01:00 PM
+            breakEnd: '14:00',   // 02:00 PM
+            logoUrl: 'icon-512.jpg'
+        };
+
+        function buildSeedData() {
+            const today = getTodayStr();
+            const dObj = new Date();
+            dObj.setDate(dObj.getDate() - 1);
+            const yesterday = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
+
+            const employees = [
+                { id: 'emp-1', name: 'د. سارة أحمد المحمود', role: 'أخصائية نطق وتخاطب', department: 'التأهيل السلوكي', pin: '1001', phone: '07701112233' },
+                { id: 'emp-2', name: 'أ. عمر خالد العلي', role: 'أخصائي تعديل سلوك', department: 'التربية الخاصة', pin: '1002', phone: '07702223344' },
+                { id: 'emp-3', name: 'أ. نور الهدى حسن', role: 'معلمة تربية خاصة', department: 'الفصول التعليمية', pin: '1003', phone: '07703334455' },
+                { id: 'emp-4', name: 'أ. مصطفى كريم جاسم', role: 'أخصائي علاج وظيفي', department: 'العلاج الطبيعي والوظيفي', pin: '1004', phone: '07704445566' }
+            ];
+
+            const attendance = [
+                { id: `att-emp-1-${today}`, employeeId: 'emp-1', date: today, checkIn: '07:52', checkOut: '', status: 'on-time', lateMinutes: 0 },
+                { id: `att-emp-2-${today}`, employeeId: 'emp-2', date: today, checkIn: '08:05', checkOut: '', status: 'on-time', lateMinutes: 0 },
+                { id: `att-emp-3-${today}`, employeeId: 'emp-3', date: today, checkIn: '08:25', checkOut: '', status: 'late', lateMinutes: 25 },
+                { id: `att-emp-1-${yesterday}`, employeeId: 'emp-1', date: yesterday, checkIn: '07:50', checkOut: '15:05', status: 'on-time', lateMinutes: 0 },
+                { id: `att-emp-2-${yesterday}`, employeeId: 'emp-2', date: yesterday, checkIn: '07:58', checkOut: '15:00', status: 'on-time', lateMinutes: 0 },
+                { id: `att-emp-3-${yesterday}`, employeeId: 'emp-3', date: yesterday, checkIn: '08:00', checkOut: '15:02', status: 'on-time', lateMinutes: 0 },
+                { id: `att-emp-4-${yesterday}`, employeeId: 'emp-4', date: yesterday, checkIn: '08:30', checkOut: '14:45', status: 'late', lateMinutes: 30 }
+            ];
+
+            const leaves = [
+                { id: 'lv-1', employeeId: 'emp-4', date: today, type: 'sick', startTime: '', endTime: '', reason: 'مراجعة طبية موثقة' },
+                { id: 'lv-2', employeeId: 'emp-2', date: yesterday, type: 'hourly', startTime: '11:30', endTime: '13:00', reason: 'إجازة زمنية لمراجعة دائرة رسمية' }
+            ];
+
+            return { settings: defaultSettings, employees, attendance, leaves };
+        }
+
+        const state = {
+            sessionRole: initialBinding ? 'employee' : null,
+            activeEmployeeId: initialBinding ? initialBinding.employeeId : null,
+            deviceLocked: initialBinding ? Boolean(initialBinding.locked) : false,
+            adminTab: 'dashboard',
+            cloudReady: false,
+            currentUser: null,
+            settings: { ...defaultSettings },
+            employees: [],
+            attendance: [],
+            leaves: [],
+            filterDate: getTodayStr(),
+            filterMonth: getCurrentMonthStr(),
+            filterEmployee: 'all',
+            filterStatus: 'all',
+            employeeSearchQuery: '',
+            archiveMonth: getCurrentMonthStr(),
+            archiveDate: '',
+            archiveEmployee: 'all',
+            searchQuery: ''
+        };
+
+        // =========================================================================
+        // 4. FIREBASE REAL-TIME SYNC WITH LOCAL STORAGE FALLBACK
+        // =========================================================================
+        let db = null;
+        let auth = null;
+        let appId = 'dar-alataa-attendance';
+        let useCloudSync = false;
+        const CUSTOM_FIREBASE_KEY = 'dar_alattaa_custom_firebase_config';
+
+        const INTEGRATED_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyA4Glc3MasWtkHp3TAXRPqWU_-_y6pM6B8",
+            authDomain: "dar-alataa-attendance.firebaseapp.com",
+            projectId: "dar-alataa-attendance",
+            storageBucket: "dar-alataa-attendance.firebasestorage.app",
+            messagingSenderId: "254764778242",
+            appId: "1:254764778242:web:4cf926350313fe89bff81b",
+            measurementId: "G-GN895QVG49"
+        };
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.settings = { ...defaultSettings, ...(parsed.settings || {}) };
+                    state.employees = parsed.employees || [];
+                    state.attendance = parsed.attendance || [];
+                    state.leaves = parsed.leaves || [];
+                    return true;
+                }
+            } catch (e) {
+                console.warn('Local storage read error:', e);
+            }
+            return false;
+        }
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+                    settings: state.settings,
+                    employees: state.employees,
+                    attendance: state.attendance,
+                    leaves: state.leaves
+                }));
+            } catch (e) {
+                console.warn('Local storage write error:', e);
+            }
+        }
+
+        function resolveFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                return typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+            }
+            try {
+                const saved = localStorage.getItem(CUSTOM_FIREBASE_KEY);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.warn('Custom firebase config read error:', e);
+            }
+            return INTEGRATED_FIREBASE_CONFIG;
+        }
+
+        async function initDataLayer() {
+            const hasLocal = loadFromLocalStorage();
+            if (!hasLocal) {
+                const seed = buildSeedData();
+                state.settings = seed.settings;
+                state.employees = seed.employees;
+                state.attendance = seed.attendance;
+                state.leaves = seed.leaves;
+                saveToLocalStorage();
+            }
+
+            try {
+                const fbConfig = resolveFirebaseConfig();
+                if (fbConfig && fbConfig.apiKey) {
+                    appId = typeof __app_id !== 'undefined' ? __app_id : (fbConfig.projectId || 'dar-alataa-attendance');
+                    const app = initializeApp(fbConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            state.currentUser = user;
+                            useCloudSync = true;
+                            state.cloudReady = true;
+                            await attachCloudListeners();
+                            render();
+                        }
+                    });
+                }
+            } catch (err) {
+                console.warn('Running in offline/local persistence mode:', err);
+                useCloudSync = false;
+            }
+            render();
+        }
+
+        async function attachCloudListeners() {
+            if (!db || !state.currentUser) return;
+
+            const settingsRef = doc(db, `artifacts/${appId}/public/data/settings/main`);
+            const snap = await getDoc(settingsRef);
+            if (!snap.exists()) {
+                const seed = buildSeedData();
+                await setDoc(settingsRef, seed.settings);
+                for (const emp of seed.employees) {
+                    await setDoc(doc(db, `artifacts/${appId}/public/data/employees/${emp.id}`), emp);
+                }
+                for (const att of seed.attendance) {
+                    await setDoc(doc(db, `artifacts/${appId}/public/data/attendance/${att.id}`), att);
+                }
+                for (const lv of seed.leaves) {
+                    await setDoc(doc(db, `artifacts/${appId}/public/data/leaves/${lv.id}`), lv);
+                }
+            }
+
+            onSnapshot(settingsRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    state.settings = { ...defaultSettings, ...docSnap.data() };
+                    saveToLocalStorage();
+                    render();
+                }
+            }, (err) => console.error(err));
+
+            onSnapshot(collection(db, `artifacts/${appId}/public/data/employees`), (querySnap) => {
+                const list = [];
+                querySnap.forEach(d => list.push({ id: d.id, ...d.data() }));
+                state.employees = list;
+                saveToLocalStorage();
+                render();
+            }, (err) => console.error(err));
+
+            onSnapshot(collection(db, `artifacts/${appId}/public/data/attendance`), (querySnap) => {
+                const list = [];
+                querySnap.forEach(d => list.push({ id: d.id, ...d.data() }));
+                list.sort((a, b) => (b.date + b.checkIn).localeCompare(a.date + a.checkIn));
+                state.attendance = list;
+                saveToLocalStorage();
+                render();
+            }, (err) => console.error(err));
+
+            onSnapshot(collection(db, `artifacts/${appId}/public/data/leaves`), (querySnap) => {
+                const list = [];
+                querySnap.forEach(d => list.push({ id: d.id, ...d.data() }));
+                list.sort((a, b) => b.date.localeCompare(a.date));
+                state.leaves = list;
+                saveToLocalStorage();
+                render();
+            }, (err) => console.error(err));
+        }
+
+        // =========================================================================
+        // 5. CRUD OPERATIONS (SYNCED TO CLOUD + LOCAL)
+        // =========================================================================
+        async function saveSettings(newSettings) {
+            state.settings = { ...state.settings, ...newSettings };
+            saveToLocalStorage();
+            if (useCloudSync && state.currentUser) {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/settings/main`), state.settings);
+            }
+            render();
+        }
+
+        async function saveEmployee(empData) {
+            const id = empData.id || `emp-${Date.now()}`;
+            const payload = { ...empData, id };
+            if (useCloudSync && state.currentUser) {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/employees/${id}`), payload);
+            } else {
+                const idx = state.employees.findIndex(e => e.id === id);
+                if (idx >= 0) state.employees[idx] = payload;
+                else state.employees.push(payload);
+                saveToLocalStorage();
+                render();
+            }
+        }
+
+        async function deleteEmployee(empId) {
+            if (useCloudSync && state.currentUser) {
+                await deleteDoc(doc(db, `artifacts/${appId}/public/data/employees/${empId}`));
+            } else {
+                state.employees = state.employees.filter(e => e.id !== empId);
+                saveToLocalStorage();
+                render();
+            }
+        }
+
+        async function recordEmployeeCheckIn(empId, customDate = null, customTime = null) {
+            const date = customDate || getTodayStr();
+            const now24 = customTime || getCurrentTime24();
+            const shiftStartMins = timeToMinutes(state.settings.shiftStart);
+            const nowMins = timeToMinutes(now24);
+            const grace = Number(state.settings.graceMinutes || 15);
+            const diff = nowMins - shiftStartMins;
+            const lateMinutes = diff > grace ? diff : 0;
+            const status = lateMinutes > 0 ? 'late' : 'on-time';
+
+            const existing = state.attendance.find(a => a.employeeId === empId && a.date === date);
+            const id = existing ? existing.id : `att-${empId}-${date}`;
+            const record = {
+                id,
+                employeeId: empId,
+                date,
+                checkIn: now24,
+                checkOut: existing ? existing.checkOut : '',
+                status,
+                lateMinutes
+            };
+
+            if (useCloudSync && state.currentUser) {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/attendance/${id}`), record);
+            } else {
+                const idx = state.attendance.findIndex(a => a.id === id);
+                if (idx >= 0) state.attendance[idx] = record;
+                else state.attendance.push(record);
+                saveToLocalStorage();
+            }
+            showToast(`تم تسجيل بداية الدوام الساعة ${formatTime12Ar(now24)} بنجاح`, 'success');
+
+            if (!customDate && !customTime && state.sessionRole === 'employee') {
+                setTimeout(() => {
+                    saveBoundDeviceToStorage(null, false);
+                    state.deviceLocked = false;
+                    state.sessionRole = null;
+                    state.activeEmployeeId = null;
+                    render();
+                }, 900);
+            } else {
+                render();
+            }
+        }
+
+        async function recordEmployeeCheckOut(empId, customDate = null, customTime = null) {
+            const date = customDate || getTodayStr();
+            const now24 = customTime || getCurrentTime24();
+            const existing = state.attendance.find(a => a.employeeId === empId && a.date === date);
+
+            if (!existing || !existing.checkIn) {
+                showToast('يرجى تسجيل بداية الدوام أولاً قبل تسجيل الانصراف!', 'error');
+                return;
+            }
+
+            const record = {
+                ...existing,
+                checkOut: now24
+            };
+
+            if (useCloudSync && state.currentUser) {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/attendance/${existing.id}`), record);
+            } else {
+                const idx = state.attendance.findIndex(a => a.id === existing.id);
+                if (idx >= 0) state.attendance[idx] = record;
+                saveToLocalStorage();
+            }
+            showToast(`تم تسجيل نهاية الدوام الساعة ${formatTime12Ar(now24)} بنجاح`, 'success');
+
+            if (!customDate && !customTime && state.sessionRole === 'employee') {
+                setTimeout(() => {
+                    saveBoundDeviceToStorage(null, false);
+                    state.deviceLocked = false;
+                    state.sessionRole = null;
+                    state.activeEmployeeId = null;
+                    render();
+                }, 900);
+            } else {
+                render();
+            }
+        }
+
+        async function saveAttendanceRecord(recordData) {
+            const shiftStartMins = timeToMinutes(state.settings.shiftStart);
+            const inMins = timeToMinutes(recordData.checkIn);
+            const grace = Number(state.settings.graceMinutes || 15);
+            const diff = inMins - shiftStartMins;
+            const lateMinutes = diff > grace ? diff : 0;
+            const status = lateMinutes > 0 ? 'late' : 'on-time';
+
+            const id = recordData.id || `att-${recordData.employeeId}-${recordData.date}-${Date.now()}`;
+            const payload = {
+                ...recordData,
+                id,
+                status,
+                lateMinutes
+            };
+
+            if (useCloudSync && state.currentUser) {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/attendance/${id}`), payload);
+            } else {
+                const idx = state.attendance.findIndex(a => a.id === id);
+                if (idx >= 0) state.attendance[idx] = payload;
+                else state.attendance.unshift(payload);
+                saveToLocalStorage();
+                render();
+            }
+        }
+
+        async function deleteAttendance(attId) {
+            if (useCloudSync && state.currentUser) {
+                await deleteDoc(doc(db, `artifacts/${appId}/public/data/attendance/${attId}`));
+            } else {
+                state.attendance = state.attendance.filter(a => a.id !== attId);
+                saveToLocalStorage();
+                render();
+            }
+        }
+
+        async function saveLeave(leaveData) {
+            const id = leaveData.id || `lv-${Date.now()}`;
+            const payload = { ...leaveData, id };
+            if (useCloudSync && state.currentUser) {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/leaves/${id}`), payload);
+            } else {
+                const idx = state.leaves.findIndex(l => l.id === id);
+                if (idx >= 0) state.leaves[idx] = payload;
+                else state.leaves.unshift(payload);
+                saveToLocalStorage();
+                render();
+            }
+        }
+
+        async function deleteLeave(lvId) {
+            if (useCloudSync && state.currentUser) {
+                await deleteDoc(doc(db, `artifacts/${appId}/public/data/leaves/${lvId}`));
+            } else {
+                state.leaves = state.leaves.filter(l => l.id !== lvId);
+                saveToLocalStorage();
+                render();
+            }
+        }
+
+        // =========================================================================
+        // 6. ANALYTICS & EMPLOYEE OF THE MONTH SCORING ENGINE
+        // =========================================================================
+        function computeMonthlyLeaderboard(monthStr) {
+            return state.employees.map(emp => {
+                const empAtt = state.attendance.filter(a => a.employeeId === emp.id && a.date.startsWith(monthStr));
+                const empLeaves = state.leaves.filter(l => l.employeeId === emp.id && l.date.startsWith(monthStr));
+
+                const presentDays = empAtt.length;
+                const onTimeDays = empAtt.filter(a => a.status === 'on-time').length;
+                const lateDays = empAtt.filter(a => a.status === 'late').length;
+                const totalLateMinutes = empAtt.reduce((sum, a) => sum + (a.lateMinutes || 0), 0);
+                const totalWorkedHours = +(empAtt.reduce((sum, a) => sum + calculateWorkedHours(a.checkIn, a.checkOut), 0)).toFixed(1);
+
+                const absentDays = empLeaves.filter(l => l.type === 'absent').length;
+                const sickDays = empLeaves.filter(l => l.type === 'sick').length;
+                const hourlyLeaves = empLeaves.filter(l => l.type === 'hourly').length;
+
+                let score = 100;
+                score -= absentDays * 15;
+                score -= lateDays * 5;
+                score -= Math.floor(totalLateMinutes / 15) * 2;
+                score -= sickDays * 2;
+                score -= hourlyLeaves * 1;
+                if (presentDays === 0) score = 0;
+                score = Math.max(0, Math.min(100, score));
+
+                return {
+                    ...emp,
+                    presentDays,
+                    onTimeDays,
+                    lateDays,
+                    totalLateMinutes,
+                    totalWorkedHours,
+                    absentDays,
+                    sickDays,
+                    hourlyLeaves,
+                    score
+                };
+            }).sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                if (b.onTimeDays !== a.onTimeDays) return b.onTimeDays - a.onTimeDays;
+                return a.totalLateMinutes - b.totalLateMinutes;
+            });
+        }
+
+        // =========================================================================
+        // 7. UI COMPONENTS & VIEWS
+        // =========================================================================
+        function renderLogoImg(classes = "w-14 h-14 object-contain") {
+            return `<img src="${state.settings.logoUrl}" alt="شعار معهد دار العطاء" class="${classes}" onerror="this.onerror=null; this.src='${DEFAULT_SVG_LOGO}';">`;
+        }
+
+        function render12HourSelector(prefix, default24 = '08:00') {
+            const parts = extract12Parts(default24);
+            const hours = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+            const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+
+            return `
+                <div class="flex items-center gap-1.5" dir="ltr">
+                    <select id="${prefix}-hour" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold focus:ring-2 focus:ring-brand-500 outline-none">
+                        ${hours.map(h => `<option value="${h}" ${h === parts.hour ? 'selected' : ''}>${h}</option>`).join('')}
+                    </select>
+                    <span class="font-bold text-slate-500">:</span>
+                    <select id="${prefix}-min" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold focus:ring-2 focus:ring-brand-500 outline-none">
+                        ${minutes.map(m => `<option value="${m}" ${m === parts.minute ? 'selected' : ''}>${m}</option>`).join('')}
+                    </select>
+                    <select id="${prefix}-period" class="px-3 py-2 rounded-xl border border-slate-200 bg-brand-50 text-brand-800 text-sm font-extrabold focus:ring-2 focus:ring-brand-500 outline-none">
+                        <option value="AM" ${parts.period === 'AM' ? 'selected' : ''}>ص</option>
+                        <option value="PM" ${parts.period === 'PM' ? 'selected' : ''}>م</option>
+                    </select>
+                </div>
+            `;
+        }
+
+        // 7.1 LOGIN / DEVICE PAIRING PORTAL
+        function renderLoginPortal() {
+            return `
+                <div class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-gradient-to-br from-slate-100 via-brand-50 to-slate-200 relative overflow-hidden">
+                    <!-- Institute Watermark Logo in Background -->
+                    <div class="fixed inset-0 flex items-center justify-center pointer-events-none opacity-[0.06] z-0">
+                        <img src="${state.settings.logoUrl}" alt="" class="w-[380px] sm:w-[540px] h-[380px] sm:h-[540px] object-contain" onerror="this.onerror=null; this.src='${DEFAULT_SVG_LOGO}';">
+                    </div>
+
+                    <!-- Top Header -->
+                    <div class="relative z-10 max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 bg-white/85 backdrop-blur-md px-6 py-4 rounded-3xl shadow-sm border border-white">
+                        <div class="flex items-center gap-4">
+                            ${renderLogoImg("w-16 h-16 object-contain rounded-2xl bg-white p-1.5 shadow-sm border border-slate-100")}
+                            <div>
+                                <h1 class="text-lg sm:text-xl font-black text-slate-900">${state.settings.centerName}</h1>
+                                <p class="text-xs font-bold text-brand-700 tracking-wide">${state.settings.centerSubtitle}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-slate-900 text-white px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold shadow">
+                            <i class="fa-regular fa-clock text-sky-400"></i>
+                            <span class="live-clock-text" dir="ltr">${formatLiveClock12()}</span>
+                        </div>
+                    </div>
+
+                    <!-- Center Dual Access Cards -->
+                    <div class="relative z-10 max-w-5xl w-full mx-auto my-8 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+                        <!-- Card 1: Employee Check-In/Out Terminal -->
+                        <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between border-t-4 border-t-sky-500">
+                            <div>
+                                <div class="w-14 h-14 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-2xl mb-5">
+                                    <i class="fa-solid fa-fingerprint"></i>
+                                </div>
+                                <span class="inline-block px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold mb-2">واجهة تسجيل الموظفين</span>
+                                <h2 class="text-2xl font-black text-slate-900 mb-2">تسجيل الحضور والانصراف</h2>
+                                <p class="text-sm text-slate-500 leading-relaxed mb-6">
+                                    مخصص للموظفين؛ يتيح للموظف تسجيل <strong>بداية الدوام</strong> و<strong>نهاية الدوام</strong> فقط دون الوصول إلى أي بيانات إدارية أو سجلات أخرى.
+                                </p>
+
+                                <form onsubmit="handleEmployeeLogin(event)" class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">أدخل الرمز الوظيفي</label>
+                                        <input type="password" id="emp-login-pin" inputmode="numeric" required placeholder="••••"
+                                            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 outline-none text-center font-mono text-xl font-black tracking-widest">
+                                    </div>
+                                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base shadow-lg shadow-sky-600/25 transition-all flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-door-open"></i>
+                                        <span>فتح شاشة الدوام</span>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 font-semibold flex items-center gap-2">
+                                <i class="fa-solid fa-circle-info text-sky-600"></i>
+                                <span>يتم العودة تلقائياً لهذه الشاشة فور تسجيل الحضور أو الانصراف.</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: Master Admin Dashboard -->
+                        <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between border-t-4 border-t-brand-800">
+                            <div>
+                                <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-800 flex items-center justify-center text-2xl mb-5">
+                                    <i class="fa-solid fa-user-shield"></i>
+                                </div>
+                                <span class="inline-block px-3 py-1 rounded-full bg-brand-50 text-brand-800 text-xs font-extrabold mb-2">الحساب الرئيسي للإدارة</span>
+                                <h2 class="text-2xl font-black text-slate-900 mb-2">لوحة تحكم الأدمن الرئيسي</h2>
+                                <p class="text-sm text-slate-500 leading-relaxed mb-6">
+                                    إدارة شاملة للموظفين، مراقبة الحضور المباشر، إدارة الإجازات الزمنية والمرضية، تعديل وقت الاستراحة، واستخراج تقارير موظف الشهر.
+                                </p>
+
+                                <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">الرمز السري للإدارة</label>
+                                        <input type="password" id="admin-login-pin" inputmode="numeric" required placeholder="••••"
+                                            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 focus:border-brand-700 focus:ring-4 focus:ring-brand-700/10 outline-none text-center font-mono text-xl font-black tracking-widest">
+                                    </div>
+                                    <button type="submit" class="w-full py-3.5 rounded-2xl brand-gradient text-white font-extrabold text-base shadow-lg shadow-brand-800/25 hover:opacity-95 transition-all flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-lock-open"></i>
+                                        <span>دخول الإدارة الرئيسية</span>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between">
+                                <span class="text-xs text-slate-500 font-semibold">
+                                    <i class="fa-solid fa-mug-hot text-amber-500 ml-1"></i>
+                                    الاستراحة الرسمية: ${formatTime12Ar(state.settings.breakStart)} - ${formatTime12Ar(state.settings.breakEnd)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="relative z-10 text-center text-xs text-slate-500 font-semibold">
+                        جميع الحقوق محفوظة &copy; ${new Date().getFullYear()} ${state.settings.centerName} — نظام الإدارة الذكي
+                    </div>
+                </div>
+            `;
+        }
+
+        // 7.2 ISOLATED EMPLOYEE DEVICE VIEW (ONLY CHECK-IN & CHECK-OUT)
+        function renderEmployeeKioskView() {
+            const emp = state.employees.find(e => e.id === state.activeEmployeeId);
+            if (!emp) {
+                state.sessionRole = null;
+                return renderLoginPortal();
+            }
+
+            const today = getTodayStr();
+            const todayRecord = state.attendance.find(a => a.employeeId === emp.id && a.date === today);
+            const hasCheckedIn = Boolean(todayRecord && todayRecord.checkIn);
+            const hasCheckedOut = Boolean(todayRecord && todayRecord.checkOut);
+
+            const nowMins = timeToMinutes(getCurrentTime24());
+            const bStartMins = timeToMinutes(state.settings.breakStart);
+            const bEndMins = timeToMinutes(state.settings.breakEnd);
+            const isBreakNow = nowMins >= bStartMins && nowMins <= bEndMins;
+
+            return `
+                <div class="min-h-screen flex flex-col bg-slate-950 text-white relative overflow-hidden">
+                    <!-- Institute Logo Watermark in Background -->
+                    <div class="fixed inset-0 flex items-center justify-center pointer-events-none opacity-[0.07] z-0">
+                        <img src="${state.settings.logoUrl}" alt="" class="w-[380px] sm:w-[540px] h-[380px] sm:h-[540px] object-contain" onerror="this.onerror=null; this.src='${DEFAULT_SVG_LOGO}';">
+                    </div>
+
+                    <!-- Decorative Background Glows -->
+                    <div class="absolute -top-32 -right-32 w-96 h-96 bg-brand-600/20 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-sky-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <!-- Top Bar -->
+                    <header class="relative z-10 px-6 py-4 flex items-center justify-between border-b border-white/10 bg-slate-900/60 backdrop-blur-md">
+                        <div class="flex items-center gap-3">
+                            ${renderLogoImg("w-12 h-12 object-contain rounded-xl bg-white p-1")}
+                            <div>
+                                <h1 class="text-sm sm:text-base font-black text-white">${state.settings.centerName}</h1>
+                                <p class="text-[11px] text-sky-400 font-bold">واجهة تسجيل الدوام للموظفين</p>
+                            </div>
+                        </div>
+                        <button onclick="logoutSession()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 flex items-center gap-2 transition-colors">
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                            <span>العودة للواجهة الرئيسية</span>
+                        </button>
+                    </header>
+
+                    <!-- Main Center Kiosk Card -->
+                    <main class="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-8">
+                        <div class="max-w-xl w-full bg-white text-slate-900 rounded-[2rem] p-6 sm:p-10 shadow-2xl text-center">
+                            <!-- Live Clock & Date -->
+                            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold mb-4">
+                                <i class="fa-regular fa-calendar text-brand-600"></i>
+                                <span>${formatArabicDate(today)}</span>
+                            </div>
+
+                            <div class="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight mb-6 live-clock-text" dir="ltr">
+                                ${formatLiveClock12()}
+                            </div>
+
+                            <!-- Employee Profile Badge -->
+                            <div class="p-4 rounded-2xl bg-brand-50/80 border border-brand-100 mb-6 flex items-center justify-center gap-4">
+                                <div class="w-14 h-14 rounded-2xl brand-gradient text-white flex items-center justify-center text-xl font-black shadow-md">
+                                    ${emp.name.charAt(0)}
+                                </div>
+                                <div class="text-right">
+                                    <div class="flex items-center gap-2">
+                                        <h2 class="text-lg sm:text-xl font-black text-slate-900">${emp.name}</h2>
+                                        <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                                            <i class="fa-solid fa-user-check ml-0.5"></i> نشط
+                                        </span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm font-bold text-brand-700">${emp.role} • ${emp.department}</p>
+                                </div>
+                            </div>
+
+                            <!-- Break Time Notice -->
+                            <div class="mb-7 px-4 py-3 rounded-2xl ${isBreakNow ? 'bg-amber-100 border border-amber-300 text-amber-900' : 'bg-slate-50 border border-slate-200/80 text-slate-600'} text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-mug-hot ${isBreakNow ? 'text-amber-600 animate-bounce' : 'text-amber-500'}"></i>
+                                <span>
+                                    ${isBreakNow ? 'نحن الآن في فترة الاستراحة الرسمية:' : 'وقت الاستراحة اليومية:'}
+                                    <strong>${formatTime12Ar(state.settings.breakStart)} إلى ${formatTime12Ar(state.settings.breakEnd)}</strong>
+                                </span>
+                            </div>
+
+                            <!-- Dual Action Buttons: ONLY Check-In & Check-Out -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                                <button onclick="handleKioskCheckIn('${emp.id}')" ${hasCheckedIn ? 'disabled' : ''}
+                                    class="py-5 px-6 rounded-2xl font-black text-lg transition-all flex flex-col items-center justify-center gap-2 shadow-lg
+                                    ${hasCheckedIn
+                                        ? 'bg-emerald-50 text-emerald-700 border-2 border-emerald-200 cursor-not-allowed shadow-none'
+                                        : 'bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white shadow-emerald-600/30'}">
+                                    <i class="fa-solid ${hasCheckedIn ? 'fa-circle-check text-2xl' : 'fa-right-to-bracket text-2xl'}"></i>
+                                    <span>${hasCheckedIn ? 'تم تسجيل بداية الدوام' : 'تسجيل بداية الدوام'}</span>
+                                    ${hasCheckedIn ? `<span class="text-xs font-extrabold bg-emerald-200/70 px-3 py-0.5 rounded-full" dir="ltr">${formatTime12Ar(todayRecord.checkIn)}</span>` : '<span class="text-[11px] font-medium opacity-90">اضغط لتسجيل الحضور</span>'}
+                                </button>
+
+                                <button onclick="handleKioskCheckOut('${emp.id}')" ${(!hasCheckedIn || hasCheckedOut) ? 'disabled' : ''}
+                                    class="py-5 px-6 rounded-2xl font-black text-lg transition-all flex flex-col items-center justify-center gap-2 shadow-lg
+                                    ${hasCheckedOut
+                                        ? 'bg-rose-50 text-rose-700 border-2 border-rose-200 cursor-not-allowed shadow-none'
+                                        : !hasCheckedIn
+                                            ? 'bg-slate-100 text-slate-400 cursor-not-allowed shadow-none'
+                                            : 'bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white shadow-rose-600/30'}">
+                                    <i class="fa-solid ${hasCheckedOut ? 'fa-circle-check text-2xl' : 'fa-right-from-bracket text-2xl'}"></i>
+                                    <span>${hasCheckedOut ? 'تم تسجيل نهاية الدوام' : 'تسجيل نهاية الدوام'}</span>
+                                    ${hasCheckedOut ? `<span class="text-xs font-extrabold bg-rose-200/70 px-3 py-0.5 rounded-full" dir="ltr">${formatTime12Ar(todayRecord.checkOut)}</span>` : '<span class="text-[11px] font-medium opacity-90">اضغط عند الانصراف</span>'}
+                                </button>
+                            </div>
+
+                            <!-- Privacy & Isolation Footer -->
+                            <p class="text-[11px] text-slate-400 font-semibold flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-eye-slash text-slate-400"></i>
+                                <span>هذا الجهاز مخصص لتسجيل حضورك وانصرافك فقط وفق سياسة خصوصية المعهد.</span>
+                            </p>
+                        </div>
+                    </main>
+                </div>
+            `;
+        }
+
+        // 7.3 MASTER ADMIN WORKSPACE
+        function renderAdminWorkspace() {
+            const navItems = [
+                { id: 'dashboard', label: 'لوحة القيادة المباشرة', icon: 'fa-chart-pie' },
+                { id: 'attendance', label: 'سجل الحضور والانصراف', icon: 'fa-clock' },
+                { id: 'archive', label: 'الأرشيف اليومي والشهري', icon: 'fa-box-archive' },
+                { id: 'employees', label: 'الموظفون والرموز الوظيفية', icon: 'fa-users-gear' },
+                { id: 'leaves', label: 'الإجازات والغياب', icon: 'fa-calendar-xmark' },
+                { id: 'reports', label: 'تقارير موظف الشهر', icon: 'fa-award' },
+                { id: 'settings', label: 'إعدادات الاستراحة والنظام', icon: 'fa-sliders' }
+            ];
+
+            let tabContent = '';
+            if (state.adminTab === 'dashboard') tabContent = renderAdminDashboardTab();
+            else if (state.adminTab === 'attendance') tabContent = renderAdminAttendanceTab();
+            else if (state.adminTab === 'archive') tabContent = renderAdminArchiveTab();
+            else if (state.adminTab === 'employees') tabContent = renderAdminEmployeesTab();
+            else if (state.adminTab === 'leaves') tabContent = renderAdminLeavesTab();
+            else if (state.adminTab === 'reports') tabContent = renderAdminReportsTab();
+            else if (state.adminTab === 'settings') tabContent = renderAdminSettingsTab();
+
+            return `
+                <div class="min-h-screen flex flex-col lg:flex-row bg-[#f4f7fb] relative">
+                    <!-- Subtle Background Watermark in Admin Workspace -->
+                    <div class="fixed inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] z-0">
+                        <img src="${state.settings.logoUrl}" alt="" class="w-[460px] h-[460px] object-contain" onerror="this.onerror=null; this.src='${DEFAULT_SVG_LOGO}';">
+                    </div>
+
+                    <!-- Sidebar Navigation -->
+                    <aside class="no-print lg:w-72 bg-slate-950 text-white flex flex-col justify-between shrink-0 relative z-10">
+                        <div>
+                            <!-- Brand Header -->
+                            <div class="p-6 border-b border-white/10 flex items-center gap-3.5">
+                                ${renderLogoImg("w-14 h-14 object-contain rounded-xl bg-white p-1 shrink-0")}
+                                <div class="min-w-0">
+                                    <h1 class="text-sm font-black text-white truncate">${state.settings.centerName}</h1>
+                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-brand-600/30 text-sky-300 text-[10px] font-bold">
+                                        حساب الإدارة الرئيسي
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Navigation Links -->
+                            <nav class="p-4 flex lg:flex-col gap-1.5 overflow-x-auto custom-scrollbar">
+                                ${navItems.map(item => `
+                                    <button onclick="switchAdminTab('${item.id}')"
+                                        class="flex items-center gap-3 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all
+                                        ${state.adminTab === item.id
+                                            ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/30'
+                                            : 'text-slate-400 hover:text-white hover:bg-white/5'}">
+                                        <i class="fa-solid ${item.icon} w-5 text-center"></i>
+                                        <span>${item.label}</span>
+                                    </button>
+                                `).join('')}
+                            </nav>
+                        </div>
+
+                        <!-- Bottom Sync & Logout -->
+                        <div class="p-4 border-t border-white/10 space-y-3 hidden lg:block">
+                            <div class="px-3.5 py-2.5 rounded-xl bg-white/5 text-xs flex items-center justify-between">
+                                <span class="text-slate-400 font-semibold">حالة المزامنة:</span>
+                                <span class="font-bold flex items-center gap-1.5 ${useCloudSync ? 'text-emerald-400' : 'text-sky-400'}">
+                                    <span class="w-2 h-2 rounded-full ${useCloudSync ? 'bg-emerald-400 animate-pulse' : 'bg-sky-400'}"></span>
+                                    ${useCloudSync ? 'سحابية فورية' : 'محلية نشطة'}
+                                </span>
+                            </div>
+                            <button onclick="logoutSession()" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                                <span>تسجيل الخروج للشاشة الرئيسية</span>
+                            </button>
+                        </div>
+                    </aside>
+
+                    <!-- Main Content Area -->
+                    <div class="flex-1 flex flex-col min-w-0 relative z-10">
+                        <!-- Top Bar -->
+                        <header class="no-print bg-white border-b border-slate-200/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-black text-slate-900">
+                                    ${navItems.find(n => n.id === state.adminTab)?.label || ''}
+                                </h2>
+                                <p class="text-xs text-slate-500 font-semibold">${formatArabicDate(getTodayStr())}</p>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <div class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold">
+                                    <i class="fa-solid fa-mug-hot text-amber-600"></i>
+                                    <span>الاستراحة: ${formatTime12Ar(state.settings.breakStart)} - ${formatTime12Ar(state.settings.breakEnd)}</span>
+                                </div>
+                                <div class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold live-clock-text" dir="ltr">
+                                    ${formatLiveClock12()}
+                                </div>
+                                <button onclick="logoutSession()" class="lg:hidden p-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">
+                                    <i class="fa-solid fa-right-from-bracket"></i>
+                                </button>
+                            </div>
+                        </header>
+
+                        <!-- Dynamic Tab Body -->
+                        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                            ${tabContent}
+                        </main>
+                    </div>
+                </div>
+            `;
+        }
+
+        // TAB 1: LIVE DASHBOARD
+        function renderAdminDashboardTab() {
+            const today = getTodayStr();
+            const todayAtt = state.attendance.filter(a => a.date === today);
+            const todayLeaves = state.leaves.filter(l => l.date === today);
+
+            const presentCount = todayAtt.length;
+            const lateCount = todayAtt.filter(a => a.status === 'late').length;
+            const absentOrLeaveCount = todayLeaves.length;
+            const leaderboard = computeMonthlyLeaderboard(getCurrentMonthStr());
+            const topEmp = leaderboard[0];
+
+            return `
+                <div class="space-y-6">
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                        <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 mb-1">إجمالي الكادر الوظيفي</p>
+                                <h3 class="text-3xl font-black text-slate-900">${state.employees.length}</h3>
+                                <span class="text-[11px] font-bold text-brand-600">موظف مسجل بالنظام</span>
+                            </div>
+                            <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                        </div>
+
+                        <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 mb-1">الحاضرون اليوم</p>
+                                <h3 class="text-3xl font-black text-emerald-600">${presentCount}</h3>
+                                <span class="text-[11px] font-bold text-slate-500">من أصل ${state.employees.length} موظفين</span>
+                            </div>
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-user-check"></i>
+                            </div>
+                        </div>
+
+                        <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 mb-1">حالات التأخير اليوم</p>
+                                <h3 class="text-3xl font-black text-amber-600">${lateCount}</h3>
+                                <span class="text-[11px] font-bold text-slate-500">بعد الساعة ${formatTime12Ar(state.settings.shiftStart)}</span>
+                            </div>
+                            <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-hourglass-half"></i>
+                            </div>
+                        </div>
+
+                        <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 mb-1">الإجازات والغياب اليوم</p>
+                                <h3 class="text-3xl font-black text-rose-600">${absentOrLeaveCount}</h3>
+                                <span class="text-[11px] font-bold text-slate-500">زمنية / مرضية / غياب</span>
+                            </div>
+                            <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-calendar-minus"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Highlight Banner: Employee of the Month Preview + Quick Actions -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 glass-card rounded-3xl p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base sm:text-lg font-black text-slate-900">
+                                    <i class="fa-solid fa-tower-broadcast text-emerald-500 ml-2"></i>
+                                    متابعة الدوام المباشر لليوم
+                                </h3>
+                                <button onclick="openManualAttendanceModal()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow">
+                                    <i class="fa-solid fa-plus ml-1"></i> تسجيل يدوي
+                                </button>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-right border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-100 text-xs font-extrabold text-slate-400">
+                                            <th class="py-3 px-3">الموظف</th>
+                                            <th class="py-3 px-3">بداية الدوام</th>
+                                            <th class="py-3 px-3">نهاية الدوام</th>
+                                            <th class="py-3 px-3">الحالة</th>
+                                            <th class="py-3 px-3 text-center">إجراء</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 text-sm">
+                                        ${state.employees.map(emp => {
+                                            const att = todayAtt.find(a => a.employeeId === emp.id);
+                                            const lv = todayLeaves.find(l => l.employeeId === emp.id);
+
+                                            let statusHtml = `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">لم يسجل بعد</span>`;
+                                            if (lv) {
+                                                const lvLabels = { hourly: 'إجازة زمنية', sick: 'إجازة مرضية', absent: 'غياب كامل' };
+                                                statusHtml = `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">${lvLabels[lv.type]}</span>`;
+                                            } else if (att) {
+                                                statusHtml = att.status === 'late'
+                                                    ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">متأخر (${att.lateMinutes} د)</span>`
+                                                    : `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">ملتزم بالموعد</span>`;
+                                            }
+
+                                            return `
+                                                <tr class="hover:bg-slate-50/80 transition-colors">
+                                                    <td class="py-3.5 px-3">
+                                                        <div class="font-extrabold text-slate-900">${emp.name}</div>
+                                                        <div class="text-xs text-slate-400 font-semibold">${emp.role}</div>
+                                                    </td>
+                                                    <td class="py-3.5 px-3 font-bold text-slate-700" dir="ltr">${att ? formatTime12Ar(att.checkIn) : '--:--'}</td>
+                                                    <td class="py-3.5 px-3 font-bold text-slate-700" dir="ltr">${att && att.checkOut ? formatTime12Ar(att.checkOut) : '--:--'}</td>
+                                                    <td class="py-3.5 px-3">${statusHtml}</td>
+                                                    <td class="py-3.5 px-3 text-center">
+                                                        ${!att && !lv ? `
+                                                            <button onclick="adminQuickCheckIn('${emp.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold">
+                                                                تسجيل حضور
+                                                            </button>
+                                                        ` : att && !att.checkOut ? `
+                                                            <button onclick="adminQuickCheckOut('${emp.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold">
+                                                                تسجيل انصراف
+                                                            </button>
+                                                        ` : `<span class="text-xs text-slate-400 font-bold">مكتمل</span>`}
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Top Performer Card -->
+                        <div class="brand-gradient text-white rounded-3xl p-6 flex flex-col justify-between shadow-xl relative overflow-hidden">
+                            <div class="absolute -left-10 -bottom-10 text-white/10 text-9xl pointer-events-none">
+                                <i class="fa-solid fa-trophy"></i>
+                            </div>
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-amber-300 text-xs font-extrabold mb-4">
+                                    <i class="fa-solid fa-star"></i> المرشح الأول لموظف الشهر
+                                </span>
+                                ${topEmp ? `
+                                    <h3 class="text-2xl font-black mb-1">${topEmp.name}</h3>
+                                    <p class="text-xs text-sky-200 font-bold mb-5">${topEmp.role} • ${topEmp.department}</p>
+
+                                    <div class="grid grid-cols-2 gap-3 bg-white/10 backdrop-blur-sm rounded-2xl p-4 mb-5">
+                                        <div>
+                                            <span class="text-[11px] text-sky-200 block">نسبة الالتزام</span>
+                                            <span class="text-2xl font-black text-amber-300">${topEmp.score}%</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-[11px] text-sky-200 block">أيام الانضباط</span>
+                                            <span class="text-2xl font-black">${topEmp.onTimeDays} يوم</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-[11px] text-sky-200 block">التأخير</span>
+                                            <span class="text-sm font-bold">${topEmp.lateDays} مرات</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-[11px] text-sky-200 block">الغياب</span>
+                                            <span class="text-sm font-bold">${topEmp.absentDays} أيام</span>
+                                        </div>
+                                    </div>
+                                ` : `<p class="text-sm text-sky-100">لا توجد بيانات كافية بعد</p>`}
+                            </div>
+
+                            <button onclick="switchAdminTab('reports')" class="w-full py-3 rounded-2xl bg-white text-brand-900 font-extrabold text-xs sm:text-sm hover:bg-sky-50 transition-colors shadow">
+                                عرض التقرير الشهري الكامل وطباعته
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // TAB 2: ATTENDANCE LOGS
+        function renderAdminAttendanceTab() {
+            const shiftStartMins = timeToMinutes(state.settings.shiftStart);
+            const grace = Number(state.settings.graceMinutes || 15);
+
+            const filtered = state.attendance.filter(a => {
+                if (state.filterDate && a.date !== state.filterDate) return false;
+                if (state.filterEmployee !== 'all' && a.employeeId !== state.filterEmployee) return false;
+
+                if (state.filterStatus && state.filterStatus !== 'all') {
+                    const diff = timeToMinutes(a.checkIn) - shiftStartMins;
+                    if (state.filterStatus === 'on-time-exact' && diff > 0) return false;
+                    if (state.filterStatus === 'within-grace' && (diff <= 0 || diff > grace)) return false;
+                    if (state.filterStatus === 'late-over-15' && diff <= 15) return false;
+                }
+                return true;
+            });
+
+            return `
+                <div class="space-y-6">
+                    <!-- Filter Bar -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-wrap items-end justify-between gap-4">
+                        <div class="flex flex-wrap items-end gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">تصفية حسب التاريخ</label>
+                                <input type="date" value="${state.filterDate}" onchange="updateFilter('filterDate', this.value)"
+                                    class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">تصفية حسب الموظف</label>
+                                <select onchange="updateFilter('filterEmployee', this.value)"
+                                    class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                                    <option value="all" ${state.filterEmployee === 'all' ? 'selected' : ''}>جميع الموظفين</option>
+                                    ${state.employees.map(e => `<option value="${e.id}" ${state.filterEmployee === e.id ? 'selected' : ''}>${e.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">حالة الحضور والتأخير</label>
+                                <select onchange="updateFilter('filterStatus', this.value)"
+                                    class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                                    <option value="all" ${state.filterStatus === 'all' ? 'selected' : ''}>الكل</option>
+                                    <option value="on-time-exact" ${state.filterStatus === 'on-time-exact' ? 'selected' : ''}>في الموعد</option>
+                                    <option value="within-grace" ${state.filterStatus === 'within-grace' ? 'selected' : ''}>متأخر ضمن الوقت</option>
+                                    <option value="late-over-15" ${state.filterStatus === 'late-over-15' ? 'selected' : ''}>متأخر أكثر من 15 دقيقة</option>
+                                </select>
+                            </div>
+                            <button onclick="updateFilter('filterDate', '')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                                عرض كل التواريخ
+                            </button>
+                        </div>
+                        <button onclick="openManualAttendanceModal()" class="px-5 py-2.5 rounded-xl brand-gradient text-white text-xs sm:text-sm font-extrabold shadow-md">
+                            <i class="fa-solid fa-plus ml-1.5"></i> تسجيل حركة دوام يدوياً
+                        </button>
+                    </div>
+
+                    <!-- Attendance Table -->
+                    <div class="glass-card rounded-3xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-xs font-extrabold border-b border-slate-100">
+                                        <th class="py-4 px-6">التاريخ</th>
+                                        <th class="py-4 px-4">اسم الموظف</th>
+                                        <th class="py-4 px-4">بداية الدوام</th>
+                                        <th class="py-4 px-4">نهاية الدوام</th>
+                                        <th class="py-4 px-4">صافي الساعات (بعد الاستراحة)</th>
+                                        <th class="py-4 px-4">حالة الالتزام</th>
+                                        <th class="py-4 px-6 text-center">تعديل / حذف</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${filtered.length === 0 ? `
+                                        <tr><td colspan="7" class="py-10 text-center text-slate-400 font-bold">لا توجد سجلات حضور مطابقة للتصفية الحالية</td></tr>
+                                    ` : filtered.map(att => {
+                                        const emp = state.employees.find(e => e.id === att.employeeId) || { name: 'موظف محذوف', role: '' };
+                                        const worked = calculateWorkedHours(att.checkIn, att.checkOut);
+                                        const diff = timeToMinutes(att.checkIn) - shiftStartMins;
+                                        let statusBadge = `<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">في الموعد</span>`;
+                                        if (diff > 15) {
+                                            statusBadge = `<span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">متأخر أكثر من 15 دقيقة (${diff} د)</span>`;
+                                        } else if (diff > 0) {
+                                            statusBadge = `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">متأخر ضمن الوقت (${diff} د)</span>`;
+                                        }
+                                        return `
+                                            <tr class="hover:bg-slate-50/70">
+                                                <td class="py-4 px-6 font-bold text-slate-700">${att.date}</td>
+                                                <td class="py-4 px-4">
+                                                    <div class="font-extrabold text-slate-900">${emp.name}</div>
+                                                    <div class="text-xs text-slate-400">${emp.role}</div>
+                                                </td>
+                                                <td class="py-4 px-4 font-bold text-emerald-700" dir="ltr">${formatTime12Ar(att.checkIn)}</td>
+                                                <td class="py-4 px-4 font-bold text-rose-700" dir="ltr">${formatTime12Ar(att.checkOut)}</td>
+                                                <td class="py-4 px-4 font-extrabold text-brand-700">${worked > 0 ? worked + ' ساعة' : 'قيد الدوام'}</td>
+                                                <td class="py-4 px-4">${statusBadge}</td>
+                                                <td class="py-4 px-6 text-center">
+                                                    <div class="inline-flex items-center gap-1">
+                                                        <button onclick="openEditAttendanceModal('${att.id}')" class="p-2 rounded-xl text-brand-600 hover:bg-brand-50 transition-colors" title="تعديل السجل">
+                                                            <i class="fa-solid fa-pen-to-square"></i>
+                                                        </button>
+                                                        <button onclick="confirmDeleteAttendance('${att.id}')" class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition-colors" title="حذف السجل">
+                                                            <i class="fa-solid fa-trash-can"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // TAB 2.5: DAILY & MONTHLY ARCHIVE (SEARCHABLE BY DAY, MONTH, EMPLOYEE)
+        function renderAdminArchiveTab() {
+            const monthPrefix = state.archiveMonth || getCurrentMonthStr();
+            const specificDate = state.archiveDate || '';
+            const selectedEmpId = state.archiveEmployee || 'all';
+
+            const allDatesSet = new Set();
+            state.attendance.forEach(a => {
+                if (specificDate) {
+                    if (a.date === specificDate) allDatesSet.add(a.date);
+                } else if (a.date.startsWith(monthPrefix)) {
+                    allDatesSet.add(a.date);
+                }
+            });
+            state.leaves.forEach(l => {
+                if (specificDate) {
+                    if (l.date === specificDate) allDatesSet.add(l.date);
+                } else if (l.date.startsWith(monthPrefix)) {
+                    allDatesSet.add(l.date);
+                }
+            });
+
+            const sortedDates = Array.from(allDatesSet).sort((a, b) => b.localeCompare(a));
+
+            const dayCardsHtml = sortedDates.map(dateStr => {
+                const dayAtt = state.attendance.filter(a => a.date === dateStr && (selectedEmpId === 'all' || a.employeeId === selectedEmpId));
+                const dayLeaves = state.leaves.filter(l => l.date === dateStr && (selectedEmpId === 'all' || l.employeeId === selectedEmpId));
+                if (dayAtt.length === 0 && dayLeaves.length === 0) return '';
+
+                const lvLabels = { hourly: 'إجازة زمنية', sick: 'إجازة مرضية', absent: 'غياب كامل' };
+                const lvBadges = { hourly: 'bg-amber-100 text-amber-800', sick: 'bg-purple-100 text-purple-800', absent: 'bg-rose-100 text-rose-800' };
+
+                return `
+                    <div class="glass-card rounded-3xl overflow-hidden border border-slate-200/70">
+                        <div class="px-6 py-4 bg-gradient-to-l from-brand-50 to-slate-50 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl brand-gradient text-white flex items-center justify-center font-black text-sm shadow-sm">
+                                    <i class="fa-regular fa-calendar-check"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-black text-slate-900 text-sm sm:text-base">${formatArabicDate(dateStr)}</h4>
+                                    <p class="text-xs font-mono text-slate-500">${dateStr}</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                                <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">حضور: ${dayAtt.length}</span>
+                                <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800">إجازات / غياب: ${dayLeaves.length}</span>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/70 text-slate-500 text-xs font-extrabold border-b border-slate-100">
+                                        <th class="py-3 px-6">الموظف</th>
+                                        <th class="py-3 px-4">النوع</th>
+                                        <th class="py-3 px-4">بداية الدوام / من</th>
+                                        <th class="py-3 px-4">نهاية الدوام / إلى</th>
+                                        <th class="py-3 px-6">ملاحظات / الحالة</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                    ${dayAtt.map(att => {
+                                        const emp = state.employees.find(e => e.id === att.employeeId) || { name: 'موظف', role: '' };
+                                        return `
+                                            <tr class="hover:bg-slate-50/60">
+                                                <td class="py-3.5 px-6 font-extrabold text-slate-900">${emp.name}</td>
+                                                <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">سجل دوام</span></td>
+                                                <td class="py-3.5 px-4 font-bold text-emerald-700" dir="ltr">${formatTime12Ar(att.checkIn)}</td>
+                                                <td class="py-3.5 px-4 font-bold text-rose-700" dir="ltr">${formatTime12Ar(att.checkOut)}</td>
+                                                <td class="py-3.5 px-6 text-xs font-bold ${att.status === 'late' ? 'text-amber-700' : 'text-emerald-700'}">
+                                                    ${att.status === 'late' ? `تأخير ${att.lateMinutes} دقيقة` : 'ملتزم بالوقت'}
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                    ${dayLeaves.map(lv => {
+                                        const emp = state.employees.find(e => e.id === lv.employeeId) || { name: 'موظف', role: '' };
+                                        return `
+                                            <tr class="hover:bg-slate-50/60 bg-rose-50/20">
+                                                <td class="py-3.5 px-6 font-extrabold text-slate-900">${emp.name}</td>
+                                                <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full ${lvBadges[lv.type]} text-xs font-bold">${lvLabels[lv.type]}</span></td>
+                                                <td class="py-3.5 px-4 font-bold text-slate-700" dir="ltr">${lv.type === 'hourly' ? formatTime12Ar(lv.startTime) : 'يوم كامل'}</td>
+                                                <td class="py-3.5 px-4 font-bold text-slate-700" dir="ltr">${lv.type === 'hourly' ? formatTime12Ar(lv.endTime) : 'يوم كامل'}</td>
+                                                <td class="py-3.5 px-6 text-xs text-slate-600 font-semibold">${lv.reason || '—'}</td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="space-y-6">
+                    <!-- Archive Search & Filter Header -->
+                    <div class="glass-card rounded-3xl p-6 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-black text-slate-900">الأرشيف اليومي المنفصل وسجل نهاية الشهر</h3>
+                                <p class="text-xs text-slate-500 mt-1">تصفح كل يوم بتقرير مستقل شامل لبداية الدوام، نهاية الدوام، والإجازات والغيابات</p>
+                            </div>
+                            <button onclick="window.print()" class="no-print px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-2">
+                                <i class="fa-solid fa-print"></i> طباعة الأرشيف المعروض
+                            </button>
+                        </div>
+
+                        <div class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-100">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">بحث بالشهر (نهاية الشهر)</label>
+                                <input type="month" value="${monthPrefix}" onchange="updateArchiveMonth(this.value)"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">أو الانتقال ليوم محدد</label>
+                                <input type="date" value="${specificDate}" onchange="updateFilter('archiveDate', this.value)"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">تصفية حسب الموظف</label>
+                                <select onchange="updateFilter('archiveEmployee', this.value)"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                                    <option value="all" ${selectedEmpId === 'all' ? 'selected' : ''}>جميع الموظفين</option>
+                                    ${state.employees.map(e => `<option value="${e.id}" ${selectedEmpId === e.id ? 'selected' : ''}>${e.name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="resetArchiveFilters()" class="w-full py-2.5 px-4 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-extrabold">
+                                    <i class="fa-solid fa-rotate-left ml-1"></i> عرض كل أيام الشهر
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Daily Separated Reports -->
+                    <div class="space-y-5">
+                        ${dayCardsHtml || `
+                            <div class="glass-card rounded-3xl p-12 text-center">
+                                <i class="fa-solid fa-folder-open text-4xl text-slate-300 mb-3"></i>
+                                <p class="text-slate-500 font-bold text-sm">لا توجد سجلات مؤرشفة مطابقة لخيارات البحث الحالية.</p>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        // TAB 3: EMPLOYEES & DEVICE PAIRING
+        function renderAdminEmployeesTab() {
+            const q = (state.employeeSearchQuery || '').trim().toLowerCase();
+            const filteredEmployees = state.employees.filter(emp => {
+                if (!q) return true;
+                return (
+                    (emp.name && emp.name.toLowerCase().includes(q)) ||
+                    (emp.role && emp.role.toLowerCase().includes(q)) ||
+                    (emp.department && emp.department.toLowerCase().includes(q)) ||
+                    (emp.pin && emp.pin.includes(q))
+                );
+            });
+
+            return `
+                <div class="space-y-6">
+                    <div class="glass-card rounded-3xl p-6 flex flex-col gap-4 bg-gradient-to-l from-brand-50 to-white">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-black text-slate-900">إدارة الكادر والرموز الوظيفية</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                                    كل موظف يمتلك <strong>رمزاً وظيفياً (PIN)</strong> خاصاً به لتسجيل بداية ونهاية الدوام.
+                                </p>
+                            </div>
+                            <button onclick="openAddEmployeeModal()" class="px-5 py-3 rounded-2xl brand-gradient text-white text-xs sm:text-sm font-extrabold shadow-lg">
+                                <i class="fa-solid fa-user-plus ml-1.5"></i> إضافة موظف جديد
+                            </button>
+                        </div>
+
+                        <!-- Search Employee by Name Box -->
+                        <div class="relative max-w-md">
+                            <i class="fa-solid fa-magnifying-glass absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" value="${state.employeeSearchQuery || ''}" oninput="updateEmployeeSearch(this.value)"
+                                placeholder="ابحث باسم الموظف أو القسم أو الرمز الوظيفي..."
+                                class="w-full pr-11 pl-4 py-3 rounded-2xl bg-white border border-slate-200 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10 outline-none text-sm font-bold shadow-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        ${filteredEmployees.length === 0 ? `
+                            <div class="col-span-full glass-card rounded-3xl p-10 text-center text-slate-400 font-bold">
+                                لا يوجد موظف يطابق اسم البحث "${state.employeeSearchQuery}"
+                            </div>
+                        ` : filteredEmployees.map(emp => `
+                            <div class="glass-card rounded-3xl p-6 flex flex-col justify-between border border-slate-200/60 hover:border-brand-300 transition-all">
+                                <div>
+                                    <div class="flex items-start justify-between gap-3 mb-4">
+                                        <div class="flex items-center gap-3.5">
+                                            <div class="w-12 h-12 rounded-2xl brand-gradient text-white flex items-center justify-center font-black text-lg shadow">
+                                                ${emp.name.charAt(0)}
+                                            </div>
+                                            <div>
+                                                <h4 class="font-extrabold text-slate-900 text-base">${emp.name}</h4>
+                                                <p class="text-xs font-bold text-brand-700">${emp.role}</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-1">
+                                            <button onclick="openEditEmployeeModal('${emp.id}')" title="تعديل" class="p-2 rounded-xl text-slate-400 hover:text-brand-600 hover:bg-brand-50">
+                                                <i class="fa-solid fa-pen"></i>
+                                            </button>
+                                            <button onclick="confirmDeleteEmployee('${emp.id}')" title="حذف" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-2 text-xs text-slate-600 bg-slate-50 p-4 rounded-2xl mb-4">
+                                        <div class="flex justify-between">
+                                            <span class="text-slate-400 font-bold">القسم:</span>
+                                            <span class="font-extrabold text-slate-800">${emp.department}</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-slate-400 font-bold">رقم الهاتف:</span>
+                                            <span class="font-bold text-slate-800" dir="ltr">${emp.phone || '—'}</span>
+                                        </div>
+                                        <div class="flex justify-between items-center pt-2 border-t border-slate-200/70">
+                                            <span class="text-slate-500 font-bold">الرمز الوظيفي (PIN):</span>
+                                            <span class="px-3 py-1 rounded-lg bg-brand-100 text-brand-900 font-mono font-black text-sm tracking-widest">${emp.pin}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button onclick="quickLoginEmployee('${emp.id}')" class="w-full py-2.5 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white font-extrabold text-xs transition-colors flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-door-open"></i>
+                                    <span>فتح شاشة الدوام لهذا الموظف</span>
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // TAB 4: LEAVES & ABSENCES (HOURLY, SICK, FULL ABSENCE)
+        function renderAdminLeavesTab() {
+            const typeInfo = {
+                hourly: { label: 'إجازة زمنية', badge: 'bg-amber-100 text-amber-800', icon: 'fa-clock' },
+                sick: { label: 'إجازة مرضية', badge: 'bg-purple-100 text-purple-800', icon: 'fa-notes-medical' },
+                absent: { label: 'غياب كامل', badge: 'bg-rose-100 text-rose-800', icon: 'fa-user-xmark' }
+            };
+
+            return `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Add Leave / Absence Form -->
+                    <div class="glass-card rounded-3xl p-6 h-fit">
+                        <h3 class="text-lg font-black text-slate-900 mb-1">تسجيل إجازة أو غياب</h3>
+                        <p class="text-xs text-slate-500 mb-5">اختر نوع الإجازة (زمنية محددة بالساعات، مرضية، أو غياب كامل)</p>
+
+                        <form onsubmit="handleAddLeave(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">الموظف</label>
+                                <select id="lv-emp" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                                    ${state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('')}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">نوع الحالة</label>
+                                <select id="lv-type" onchange="toggleLeaveTimeFields(this.value)" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                                    <option value="hourly">إجازة زمنية (محددة بالساعات)</option>
+                                    <option value="sick">إجازة مرضية</option>
+                                    <option value="absent">غياب كامل بدون عذر</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">التاريخ</label>
+                                <input type="date" id="lv-date" value="${getTodayStr()}" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+
+                            <div id="hourly-leave-fields" class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                                <p class="text-xs font-extrabold text-amber-800">تحديد فترة الإجازة الزمنية (بنظام 12 ساعة):</p>
+                                <div class="space-y-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-amber-200/70">
+                                        <label class="text-xs font-extrabold text-slate-700 min-w-[75px]">من الساعة:</label>
+                                        ${render12HourSelector('lvStart', '12:00')}
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-amber-200/70">
+                                        <label class="text-xs font-extrabold text-slate-700 min-w-[75px]">إلى الساعة:</label>
+                                        ${render12HourSelector('lvEnd', '14:00')}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">السبب / الملاحظات الإدارية</label>
+                                <textarea id="lv-reason" rows="2" placeholder="اكتب تفاصيل الإجازة أو التقرير الطبي..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-brand-500"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full py-3 rounded-2xl brand-gradient text-white font-extrabold text-sm shadow-lg">
+                                <i class="fa-solid fa-check ml-1.5"></i> حفظ واعتماد السجل
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Leaves & Absences Table -->
+                    <div class="lg:col-span-2 glass-card rounded-3xl overflow-hidden">
+                        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="text-lg font-black text-slate-900">سجل الإجازات الزمنية والمرضية والغياب</h3>
+                            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">
+                                الإجمالي: ${state.leaves.length}
+                            </span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-xs font-extrabold border-b border-slate-100">
+                                        <th class="py-4 px-5">الموظف</th>
+                                        <th class="py-4 px-4">النوع</th>
+                                        <th class="py-4 px-4">التاريخ</th>
+                                        <th class="py-4 px-4">المدة / الفترة</th>
+                                        <th class="py-4 px-4">الملاحظات</th>
+                                        <th class="py-4 px-5 text-center">تعديل / حذف</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${state.leaves.length === 0 ? `
+                                        <tr><td colspan="6" class="py-10 text-center text-slate-400 font-bold">لا توجد إجازات أو غيابات مسجلة</td></tr>
+                                    ` : state.leaves.map(lv => {
+                                        const emp = state.employees.find(e => e.id === lv.employeeId) || { name: 'موظف محذوف' };
+                                        const info = typeInfo[lv.type] || typeInfo.absent;
+                                        const periodText = lv.type === 'hourly'
+                                            ? `${formatTime12Ar(lv.startTime)} - ${formatTime12Ar(lv.endTime)}`
+                                            : 'يوم كامل';
+
+                                        return `
+                                            <tr class="hover:bg-slate-50/70">
+                                                <td class="py-4 px-5 font-extrabold text-slate-900">${emp.name}</td>
+                                                <td class="py-4 px-4">
+                                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${info.badge}">
+                                                        <i class="fa-solid ${info.icon}"></i> ${info.label}
+                                                    </span>
+                                                </td>
+                                                <td class="py-4 px-4 font-bold text-slate-700">${lv.date}</td>
+                                                <td class="py-4 px-4 font-bold text-brand-700" dir="ltr">${periodText}</td>
+                                                <td class="py-4 px-4 text-xs text-slate-600 max-w-xs">${lv.reason || '—'}</td>
+                                                <td class="py-4 px-5 text-center">
+                                                    <div class="inline-flex items-center gap-1">
+                                                        <button onclick="openEditLeaveModal('${lv.id}')" class="p-2 rounded-xl text-brand-600 hover:bg-brand-50 transition-colors" title="تعديل السجل">
+                                                            <i class="fa-solid fa-pen-to-square"></i>
+                                                        </button>
+                                                        <button onclick="confirmDeleteLeave('${lv.id}')" class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition-colors" title="حذف السجل">
+                                                            <i class="fa-solid fa-trash-can"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // TAB 5: EMPLOYEE OF THE MONTH REPORTS
+        function renderAdminReportsTab() {
+            const leaderboard = computeMonthlyLeaderboard(state.filterMonth);
+            const winner = leaderboard[0];
+
+            return `
+                <div class="space-y-6">
+                    <!-- Report Controls -->
+                    <div class="no-print glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <label class="text-xs font-extrabold text-slate-700">تقرير شهر:</label>
+                            <input type="month" value="${state.filterMonth}" onchange="updateFilter('filterMonth', this.value)"
+                                class="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                        </div>
+                        <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-print"></i> طباعة التقرير الرسمي لموظف الشهر
+                        </button>
+                    </div>
+
+                    <!-- Official Printable Header -->
+                    <div class="hidden print-only border-b-2 border-slate-800 pb-4 mb-6 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            ${renderLogoImg("w-16 h-16 object-contain")}
+                            <div>
+                                <h1 class="text-xl font-black">${state.settings.centerName}</h1>
+                                <p class="text-sm text-slate-600 font-bold">تقرير تقييم الانضباط الوظيفي وترشيح موظف الشهر (${state.filterMonth})</p>
+                            </div>
+                        </div>
+                        <div class="text-xs font-bold text-slate-600">تاريخ الإصدار: ${getTodayStr()}</div>
+                    </div>
+
+                    <!-- Winner Spotlight Card -->
+                    ${winner && winner.presentDays > 0 ? `
+                        <div class="brand-gradient text-white rounded-[2rem] p-6 sm:p-8 shadow-xl relative overflow-hidden">
+                            <div class="absolute left-6 top-1/2 -translate-y-1/2 text-white/10 text-[10rem] pointer-events-none">
+                                <i class="fa-solid fa-award"></i>
+                            </div>
+                            <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                                <div class="flex items-center gap-5">
+                                    <div class="w-20 h-20 rounded-3xl bg-amber-400 text-slate-950 flex items-center justify-center text-4xl font-black shadow-lg shrink-0">
+                                        <i class="fa-solid fa-crown"></i>
+                                    </div>
+                                    <div>
+                                        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-amber-300 text-xs font-extrabold mb-2">
+                                            موظف الشهر المثالي — شهر ${state.filterMonth}
+                                        </span>
+                                        <h3 class="text-2xl sm:text-3xl font-black">${winner.name}</h3>
+                                        <p class="text-sm text-sky-200 font-bold mt-0.5">${winner.role} • ${winner.department}</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap gap-4 text-center">
+                                    <div class="px-5 py-3 rounded-2xl bg-white/10 backdrop-blur-sm">
+                                        <div class="text-2xl font-black text-amber-300">${winner.score}%</div>
+                                        <div class="text-[11px] font-bold text-sky-100">مؤشر الانضباط</div>
+                                    </div>
+                                    <div class="px-5 py-3 rounded-2xl bg-white/10 backdrop-blur-sm">
+                                        <div class="text-2xl font-black text-emerald-300">${winner.onTimeDays}</div>
+                                        <div class="text-[11px] font-bold text-sky-100">أيام بدون تأخير</div>
+                                    </div>
+                                    <div class="px-5 py-3 rounded-2xl bg-white/10 backdrop-blur-sm">
+                                        <div class="text-2xl font-black">${winner.totalWorkedHours}</div>
+                                        <div class="text-[11px] font-bold text-sky-100">ساعة عمل صافية</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Full Leaderboard Table -->
+                    <div class="glass-card rounded-3xl overflow-hidden">
+                        <div class="p-6 border-b border-slate-100">
+                            <h3 class="text-lg font-black text-slate-900">جدول التقييم التفصيلي والترتيب التنافسي</h3>
+                            <p class="text-xs text-slate-500 mt-1">يُحتسب التقييم تلقائياً بناءً على الالتزام بموعد الدوام (${formatTime12Ar(state.settings.shiftStart)})، أقل دقائق تأخير، وعدم الغياب.</p>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-xs font-extrabold border-b border-slate-100">
+                                        <th class="py-4 px-5">الترتيب</th>
+                                        <th class="py-4 px-4">الموظف</th>
+                                        <th class="py-4 px-3 text-center">أيام الحضور</th>
+                                        <th class="py-4 px-3 text-center">حضور في الموعد</th>
+                                        <th class="py-4 px-3 text-center">مرات التأخير</th>
+                                        <th class="py-4 px-3 text-center">إجازات زمنية / مرضية</th>
+                                        <th class="py-4 px-3 text-center">الغياب الكامل</th>
+                                        <th class="py-4 px-3 text-center">ساعات العمل</th>
+                                        <th class="py-4 px-5 text-center">التقييم العام</th>
+                                        <th class="py-4 px-4 text-center no-print">إدارة السجلات</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${leaderboard.map((row, idx) => `
+                                        <tr class="${idx === 0 && row.presentDays > 0 ? 'bg-amber-50/40' : 'hover:bg-slate-50/70'}">
+                                            <td class="py-4 px-5 font-black">
+                                                ${idx === 0 ? '<span class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 inline-flex items-center justify-center"><i class="fa-solid fa-trophy"></i></span>'
+                                                    : idx === 1 ? '<span class="w-8 h-8 rounded-xl bg-slate-200 text-slate-800 inline-flex items-center justify-center font-black">2</span>'
+                                                    : idx === 2 ? '<span class="w-8 h-8 rounded-xl bg-orange-100 text-orange-800 inline-flex items-center justify-center font-black">3</span>'
+                                                    : `<span class="px-2.5 text-slate-500">${idx + 1}</span>`}
+                                            </td>
+                                            <td class="py-4 px-4">
+                                                <div class="font-extrabold text-slate-900">${row.name}</div>
+                                                <div class="text-xs text-slate-400">${row.role}</div>
+                                            </td>
+                                            <td class="py-4 px-3 text-center font-bold">${row.presentDays}</td>
+                                            <td class="py-4 px-3 text-center font-extrabold text-emerald-600">${row.onTimeDays}</td>
+                                            <td class="py-4 px-3 text-center font-bold ${row.lateDays > 0 ? 'text-amber-600' : 'text-slate-400'}">
+                                                ${row.lateDays} (${row.totalLateMinutes} د)
+                                            </td>
+                                            <td class="py-4 px-3 text-center font-bold text-purple-700">${row.hourlyLeaves + row.sickDays}</td>
+                                            <td class="py-4 px-3 text-center font-extrabold ${row.absentDays > 0 ? 'text-rose-600' : 'text-slate-400'}">${row.absentDays}</td>
+                                            <td class="py-4 px-3 text-center font-bold text-brand-700">${row.totalWorkedHours} س</td>
+                                            <td class="py-4 px-5 text-center">
+                                                <div class="inline-flex items-center gap-2">
+                                                    <div class="w-16 h-2 rounded-full bg-slate-200 overflow-hidden">
+                                                        <div class="h-full ${row.score >= 90 ? 'bg-emerald-500' : row.score >= 75 ? 'bg-brand-600' : 'bg-rose-500'}" style="width: ${row.score}%"></div>
+                                                    </div>
+                                                    <span class="font-black text-slate-900">${row.score}%</span>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-4 text-center no-print">
+                                                <button onclick="openEmployeeRecordsManagerModal('${row.id}')" class="px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white text-xs font-extrabold transition-colors">
+                                                    <i class="fa-solid fa-sliders ml-1"></i> تعديل / حذف
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // TAB 6: ADMIN SETTINGS (BREAK TIME, SHIFT, LOGO, ADMIN PIN)
+        function renderAdminSettingsTab() {
+            return `
+                <div class="max-w-4xl mx-auto space-y-6">
+                    <form onsubmit="handleSaveSettings(event)" class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h3 class="text-lg font-black text-slate-900">إعدادات أوقات الدوام والاستراحة الرسمية (صلاحية الأدمن فقط)</h3>
+                            <p class="text-xs text-slate-500 mt-1">تُطبّق هذه الأوقات بنظام 12 ساعة وتُخصم فترة الاستراحة تلقائياً من ساعات العمل اليومية.</p>
+                        </div>
+
+                        <!-- Break Time Section -->
+                        <div class="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-4">
+                            <div class="flex items-center gap-2 text-amber-900 font-black text-sm">
+                                <i class="fa-solid fa-mug-hot text-amber-600"></i>
+                                <span>ضبط وقت الاستراحة اليومية</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5">بداية الاستراحة (الافتراضي 01:00 م):</label>
+                                    ${render12HourSelector('setBreakStart', state.settings.breakStart)}
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5">نهاية الاستراحة (الافتراضي 02:00 م):</label>
+                                    ${render12HourSelector('setBreakEnd', state.settings.breakEnd)}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Shift Hours Section -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">بداية الدوام الرسمي:</label>
+                                ${render12HourSelector('setShiftStart', state.settings.shiftStart)}
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">نهاية الدوام الرسمي:</label>
+                                ${render12HourSelector('setShiftEnd', state.settings.shiftEnd)}
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">فترة السماح للتأخير (بالدقائق):</label>
+                                <input type="number" id="set-grace" min="0" max="120" value="${state.settings.graceMinutes}"
+                                    class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold">
+                            </div>
+                        </div>
+
+                        <!-- Center Name, Admin PIN & Logo Upload -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">اسم المؤسسة / المعهد</label>
+                                <input type="text" id="set-center-name" value="${state.settings.centerName}" required
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">الرمز السري لحساب الأدمن الرئيسي</label>
+                                <input type="text" id="set-admin-pin" value="${state.settings.adminPin}" required
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-black tracking-widest">
+                            </div>
+                        </div>
+
+                        <!-- Logo Uploader -->
+                        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                ${renderLogoImg("w-16 h-16 object-contain rounded-2xl bg-white p-1 border border-slate-200")}
+                                <div>
+                                    <h4 class="text-sm font-black text-slate-900">شعار المعهد الرسمي (Logo)</h4>
+                                    <p class="text-xs text-slate-500">يظهر في شاشة الدخول وأجهزة الموظفين والتقارير المطبوعة</p>
+                                </div>
+                            </div>
+                            <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-white hover:bg-brand-50 text-brand-700 border border-brand-200 text-xs font-extrabold shadow-sm transition-colors">
+                                <i class="fa-solid fa-upload ml-1.5"></i> رفع شعار جديد
+                                <input type="file" accept="image/*" onchange="handleLogoFileUpload(event)" class="hidden">
+                            </label>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="px-8 py-3.5 rounded-2xl brand-gradient text-white font-extrabold text-sm shadow-lg shadow-brand-600/25">
+                                <i class="fa-solid fa-floppy-disk ml-1.5"></i> حفظ كافة الإعدادات
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 8. MODALS & INTERACTIVE CONTROLLERS
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function openModal(htmlContent) {
+            const root = document.getElementById('modal-root');
+            root.innerHTML = htmlContent;
+            root.classList.remove('hidden');
+            root.classList.add('flex');
+        }
+
+        window.closeModal = function() {
+            const root = document.getElementById('modal-root');
+            root.classList.add('hidden');
+            root.classList.remove('flex');
+            root.innerHTML = '';
+        };
+
+        window.openAddEmployeeModal = function() {
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="text-lg font-black text-slate-900">إضافة موظف جديد</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    <form onsubmit="submitEmployeeForm(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">الاسم الكامل</label>
+                            <input type="text" id="emp-name" required placeholder="مثال: أ. زينب علي حسن" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">المسمى الوظيفي</label>
+                                <input type="text" id="emp-role" required placeholder="أخصائية نطق" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">القسم</label>
+                                <input type="text" id="emp-dept" required placeholder="التأهيل" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">رقم الهاتف</label>
+                                <input type="text" id="emp-phone" placeholder="0770xxxxxxx" dir="ltr" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">رمز ربط الجهاز (PIN)</label>
+                                <input type="text" id="emp-pin" required value="${Math.floor(1000 + Math.random() * 9000)}" class="w-full px-4 py-2.5 rounded-xl bg-brand-50 border border-brand-200 text-sm font-mono font-black text-center">
+                            </div>
+                        </div>
+                        <div class="flex gap-3 pt-2">
+                            <button type="submit" class="flex-1 py-3 rounded-xl brand-gradient text-white font-extrabold text-sm">حفظ الموظف</button>
+                            <button type="button" onclick="closeModal()" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        };
+
+        window.openEditEmployeeModal = function(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="text-lg font-black text-slate-900">تعديل بيانات الموظف</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    <form onsubmit="submitEmployeeForm(event, '${emp.id}')" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">الاسم الكامل</label>
+                            <input type="text" id="emp-name" value="${emp.name}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">المسمى الوظيفي</label>
+                                <input type="text" id="emp-role" value="${emp.role}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">القسم</label>
+                                <input type="text" id="emp-dept" value="${emp.department}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">رقم الهاتف</label>
+                                <input type="text" id="emp-phone" value="${emp.phone || ''}" dir="ltr" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">رمز ربط الجهاز (PIN)</label>
+                                <input type="text" id="emp-pin" value="${emp.pin}" required class="w-full px-4 py-2.5 rounded-xl bg-brand-50 border border-brand-200 text-sm font-mono font-black text-center">
+                            </div>
+                        </div>
+                        <div class="flex gap-3 pt-2">
+                            <button type="submit" class="flex-1 py-3 rounded-xl brand-gradient text-white font-extrabold text-sm">تحديث البيانات</button>
+                            <button type="button" onclick="closeModal()" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        };
+
+        window.submitEmployeeForm = async function(e, existingId = null) {
+            e.preventDefault();
+            const pin = document.getElementById('emp-pin').value.trim();
+            const duplicate = state.employees.find(item => item.pin === pin && item.id !== existingId);
+            if (duplicate) {
+                showToast('هذا الرمز مستخدم لموظف آخر، اختر رمزاً مختلفاً', 'error');
+                return;
+            }
+            await saveEmployee({
+                id: existingId,
+                name: document.getElementById('emp-name').value.trim(),
+                role: document.getElementById('emp-role').value.trim(),
+                department: document.getElementById('emp-dept').value.trim(),
+                phone: document.getElementById('emp-phone').value.trim(),
+                pin
+            });
+            closeModal();
+            showToast('تم حفظ بيانات الموظف بنجاح', 'success');
+        };
+
+        window.confirmDeleteEmployee = function(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+                    <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-4">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-slate-900 mb-2">حذف الموظف؟</h3>
+                    <p class="text-xs text-slate-500 mb-6">هل أنت متأكد من حذف <strong>${emp.name}</strong> من النظام؟</p>
+                    <div class="flex gap-3">
+                        <button onclick="executeDeleteEmployee('${empId}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-sm">نعم، حذف</button>
+                        <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">تراجع</button>
+                    </div>
+                </div>
+            `);
+        };
+
+        window.executeDeleteEmployee = async function(empId) {
+            await deleteEmployee(empId);
+            closeModal();
+            showToast('تم حذف الموظف بنجاح', 'info');
+        };
+
+        window.openManualAttendanceModal = function() {
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="text-lg font-black text-slate-900">تسجيل حركة دوام يدوياً</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    <form onsubmit="submitManualAttendance(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">الموظف</label>
+                            <select id="man-emp" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                                ${state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">التاريخ</label>
+                            <input type="date" id="man-date" value="${getTodayStr()}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">وقت بداية الدوام:</label>
+                                ${render12HourSelector('manIn', '08:00')}
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">وقت نهاية الدوام:</label>
+                                ${render12HourSelector('manOut', '15:00')}
+                            </div>
+                        </div>
+                        <div class="flex gap-3 pt-2">
+                            <button type="submit" class="flex-1 py-3 rounded-xl brand-gradient text-white font-extrabold text-sm">اعتماد السجل</button>
+                            <button type="button" onclick="closeModal()" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        };
+
+        window.submitManualAttendance = async function(e) {
+            e.preventDefault();
+            const empId = document.getElementById('man-emp').value;
+            const date = document.getElementById('man-date').value;
+            const checkIn = parse12To24(
+                document.getElementById('manIn-hour').value,
+                document.getElementById('manIn-min').value,
+                document.getElementById('manIn-period').value
+            );
+            const checkOut = parse12To24(
+                document.getElementById('manOut-hour').value,
+                document.getElementById('manOut-min').value,
+                document.getElementById('manOut-period').value
+            );
+            await saveAttendanceRecord({
+                employeeId: empId,
+                date,
+                checkIn,
+                checkOut
+            });
+            closeModal();
+            showToast('تم تسجيل حركة الدوام بنجاح', 'success');
+        };
+
+        window.openEditAttendanceModal = function(attId) {
+            const att = state.attendance.find(a => a.id === attId);
+            if (!att) return;
+            const emp = state.employees.find(e => e.id === att.employeeId) || { name: 'موظف' };
+            const hasOut = Boolean(att.checkOut);
+
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h3 class="text-lg font-black text-slate-900">تعديل سجل الحضور والتأخير</h3>
+                            <p class="text-xs font-bold text-brand-700 mt-0.5">${emp.name}</p>
+                        </div>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    <form onsubmit="submitEditAttendance(event, '${att.id}')" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">التاريخ</label>
+                            <input type="date" id="edit-att-date" value="${att.date}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">وقت بداية الدوام (الحضور):</label>
+                            ${render12HourSelector('editAttIn', att.checkIn || '08:00')}
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="edit-att-has-out" ${hasOut ? 'checked' : ''} onchange="document.getElementById('edit-att-out-wrap').style.display = this.checked ? 'block' : 'none'" class="w-4 h-4 rounded text-brand-600">
+                                <span class="text-xs font-extrabold text-slate-700">تحديد وقت نهاية الدوام (الانصراف)</span>
+                            </label>
+                            <div id="edit-att-out-wrap" style="display: ${hasOut ? 'block' : 'none'};">
+                                ${render12HourSelector('editAttOut', att.checkOut || '15:00')}
+                            </div>
+                        </div>
+                        <div class="flex gap-3 pt-2">
+                            <button type="submit" class="flex-1 py-3 rounded-xl brand-gradient text-white font-extrabold text-sm">حفظ التعديلات</button>
+                            <button type="button" onclick="closeModal()" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        };
+
+        window.submitEditAttendance = async function(e, attId) {
+            e.preventDefault();
+            const existing = state.attendance.find(a => a.id === attId);
+            if (!existing) return;
+
+            const date = document.getElementById('edit-att-date').value;
+            const checkIn = parse12To24(
+                document.getElementById('editAttIn-hour').value,
+                document.getElementById('editAttIn-min').value,
+                document.getElementById('editAttIn-period').value
+            );
+            const hasOut = document.getElementById('edit-att-has-out').checked;
+            const checkOut = hasOut ? parse12To24(
+                document.getElementById('editAttOut-hour').value,
+                document.getElementById('editAttOut-min').value,
+                document.getElementById('editAttOut-period').value
+            ) : '';
+
+            await saveAttendanceRecord({
+                ...existing,
+                date,
+                checkIn,
+                checkOut
+            });
+            closeModal();
+            showToast('تم تعديل سجل الحضور بنجاح وتحديث التقييم', 'success');
+        };
+
+        window.confirmDeleteAttendance = function(attId) {
+            const att = state.attendance.find(a => a.id === attId);
+            if (!att) return;
+            const emp = state.employees.find(e => e.id === att.employeeId) || { name: 'الموظف' };
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+                    <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-4">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-slate-900 mb-2">حذف سجل الحضور؟</h3>
+                    <p class="text-xs text-slate-500 mb-6">هل أنت متأكد من حذف حركة دوام <strong>${emp.name}</strong> بتاريخ ${att.date}؟</p>
+                    <div class="flex gap-3">
+                        <button onclick="executeDeleteAttendance('${attId}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-sm">نعم، حذف</button>
+                        <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">تراجع</button>
+                    </div>
+                </div>
+            `);
+        };
+
+        window.executeDeleteAttendance = async function(attId) {
+            await deleteAttendance(attId);
+            closeModal();
+            showToast('تم حذف سجل الحضور بنجاح', 'info');
+        };
+
+        window.openEditLeaveModal = function(lvId) {
+            const lv = state.leaves.find(l => l.id === lvId);
+            if (!lv) return;
+
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="text-lg font-black text-slate-900">تعديل الإجازة أو الغياب</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    <form onsubmit="submitEditLeave(event, '${lv.id}')" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">الموظف</label>
+                            <select id="edit-lv-emp" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                                ${state.employees.map(e => `<option value="${e.id}" ${e.id === lv.employeeId ? 'selected' : ''}>${e.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">نوع الحالة</label>
+                            <select id="edit-lv-type" onchange="document.getElementById('edit-hourly-leave-fields').style.display = this.value === 'hourly' ? 'block' : 'none'" required
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                                <option value="hourly" ${lv.type === 'hourly' ? 'selected' : ''}>إجازة زمنية (محددة بالساعات)</option>
+                                <option value="sick" ${lv.type === 'sick' ? 'selected' : ''}>إجازة مرضية</option>
+                                <option value="absent" ${lv.type === 'absent' ? 'selected' : ''}>غياب كامل بدون عذر</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">التاريخ</label>
+                            <input type="date" id="edit-lv-date" value="${lv.date}" required
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                        </div>
+                        <div id="edit-hourly-leave-fields" style="display: ${lv.type === 'hourly' ? 'block' : 'none'};" class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                            <p class="text-xs font-extrabold text-amber-800">تعديل فترة الإجازة الزمنية (بنظام 12 ساعة):</p>
+                            <div class="space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-amber-200/70">
+                                    <label class="text-xs font-extrabold text-slate-700 min-w-[75px]">من الساعة:</label>
+                                    ${render12HourSelector('editLvStart', lv.startTime || '12:00')}
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-amber-200/70">
+                                    <label class="text-xs font-extrabold text-slate-700 min-w-[75px]">إلى الساعة:</label>
+                                    ${render12HourSelector('editLvEnd', lv.endTime || '14:00')}
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">السبب / الملاحظات الإدارية</label>
+                            <textarea id="edit-lv-reason" rows="2"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-brand-500">${lv.reason || ''}</textarea>
+                        </div>
+                        <div class="flex gap-3 pt-2">
+                            <button type="submit" class="flex-1 py-3 rounded-xl brand-gradient text-white font-extrabold text-sm">حفظ التعديل</button>
+                            <button type="button" onclick="closeModal()" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        };
+
+        window.submitEditLeave = async function(e, lvId) {
+            e.preventDefault();
+            const type = document.getElementById('edit-lv-type').value;
+            let startTime = '';
+            let endTime = '';
+            if (type === 'hourly') {
+                startTime = parse12To24(
+                    document.getElementById('editLvStart-hour').value,
+                    document.getElementById('editLvStart-min').value,
+                    document.getElementById('editLvStart-period').value
+                );
+                endTime = parse12To24(
+                    document.getElementById('editLvEnd-hour').value,
+                    document.getElementById('editLvEnd-min').value,
+                    document.getElementById('editLvEnd-period').value
+                );
+            }
+
+            await saveLeave({
+                id: lvId,
+                employeeId: document.getElementById('edit-lv-emp').value,
+                type,
+                date: document.getElementById('edit-lv-date').value,
+                startTime,
+                endTime,
+                reason: document.getElementById('edit-lv-reason').value.trim()
+            });
+            closeModal();
+            showToast('تم تعديل سجل الإجازة / الغياب بنجاح', 'success');
+        };
+
+        window.confirmDeleteLeave = function(lvId) {
+            const lv = state.leaves.find(l => l.id === lvId);
+            if (!lv) return;
+            const emp = state.employees.find(e => e.id === lv.employeeId) || { name: 'الموظف' };
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+                    <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-4">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-slate-900 mb-2">حذف الإجازة / الغياب؟</h3>
+                    <p class="text-xs text-slate-500 mb-6">هل أنت متأكد من حذف هذا السجل الخاص بالموظف <strong>${emp.name}</strong> بتاريخ ${lv.date}؟</p>
+                    <div class="flex gap-3">
+                        <button onclick="executeDeleteLeave('${lvId}')" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-sm">نعم، حذف</button>
+                        <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">تراجع</button>
+                    </div>
+                </div>
+            `);
+        };
+
+        window.executeDeleteLeave = async function(lvId) {
+            await deleteLeave(lvId);
+            closeModal();
+            showToast('تم حذف السجل بنجاح', 'info');
+        };
+
+        window.openEmployeeRecordsManagerModal = function(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            const month = state.filterMonth;
+            const empAtt = state.attendance.filter(a => a.employeeId === empId && a.date.startsWith(month));
+            const empLeaves = state.leaves.filter(l => l.employeeId === empId && l.date.startsWith(month));
+            const lvLabels = { hourly: 'إجازة زمنية', sick: 'إجازة مرضية', absent: 'غياب كامل' };
+
+            openModal(`
+                <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[88vh] overflow-y-auto custom-scrollbar">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                        <div>
+                            <h3 class="text-lg font-black text-slate-900">إدارة سجلات: ${emp.name}</h3>
+                            <p class="text-xs text-slate-500 font-bold">شهر ${month} — تعديل أو حذف الحضور والتأخير والغياب</p>
+                        </div>
+                        <button onclick="closeModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                            <i class="fa-solid fa-xmark text-lg"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="text-xs font-black text-brand-800 mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-clock"></i> سجلات الحضور والتأخير (${empAtt.length})
+                            </h4>
+                            <div class="space-y-2">
+                                ${empAtt.length === 0 ? `<p class="text-xs text-slate-400 font-bold bg-slate-50 p-3 rounded-xl">لا توجد سجلات حضور في هذا الشهر</p>` : empAtt.map(att => `
+                                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs">
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            <span class="font-black text-slate-800">${att.date}</span>
+                                            <span class="font-bold text-emerald-700" dir="ltr">دخول: ${formatTime12Ar(att.checkIn)}</span>
+                                            <span class="font-bold text-rose-700" dir="ltr">انصراف: ${formatTime12Ar(att.checkOut)}</span>
+                                            ${att.status === 'late' ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">تأخير ${att.lateMinutes} د</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">ملتزم</span>`}
+                                        </div>
+                                        <div class="flex items-center gap-1">
+                                            <button onclick="openEditAttendanceModal('${att.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-100 text-brand-800 font-bold hover:bg-brand-200">تعديل</button>
+                                            <button onclick="confirmDeleteAttendance('${att.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-800 font-bold hover:bg-rose-200">حذف</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-xs font-black text-rose-800 mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-calendar-xmark"></i> سجلات الإجازات والغياب (${empLeaves.length})
+                            </h4>
+                            <div class="space-y-2">
+                                ${empLeaves.length === 0 ? `<p class="text-xs text-slate-400 font-bold bg-slate-50 p-3 rounded-xl">لا توجد إجازات أو غيابات في هذا الشهر</p>` : empLeaves.map(lv => `
+                                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-rose-50/50 border border-rose-200/60 text-xs">
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            <span class="font-black text-slate-800">${lv.date}</span>
+                                            <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">${lvLabels[lv.type] || lv.type}</span>
+                                            <span class="text-slate-600 font-semibold">${lv.reason || ''}</span>
+                                        </div>
+                                        <div class="flex items-center gap-1">
+                                            <button onclick="openEditLeaveModal('${lv.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-100 text-brand-800 font-bold hover:bg-brand-200">تعديل</button>
+                                            <button onclick="confirmDeleteLeave('${lv.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-800 font-bold hover:bg-rose-200">حذف</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `);
+        };
+
+        // =========================================================================
+        // 9. GLOBAL EVENT HANDLERS
+        // =========================================================================
+        window.handleEmployeeLogin = function(e) {
+            e.preventDefault();
+            const pin = document.getElementById('emp-login-pin').value.trim();
+            const emp = state.employees.find(item => item.pin === pin);
+            if (emp) {
+                state.sessionRole = 'employee';
+                state.activeEmployeeId = emp.id;
+                state.deviceLocked = false;
+                saveBoundDeviceToStorage(null, false);
+                render();
+                showToast(`أهلاً بك ${emp.name}`, 'success');
+            } else {
+                showToast('الرمز الوظيفي غير صحيح، يرجى التأكد من الإدارة', 'error');
+            }
+        };
+
+        window.quickLoginEmployee = function(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            state.sessionRole = 'employee';
+            state.activeEmployeeId = emp.id;
+            state.deviceLocked = false;
+            saveBoundDeviceToStorage(null, false);
+            render();
+            showToast(`تم فتح شاشة الدوام للموظف: ${emp.name}`, 'info');
+        };
+
+        window.handleAdminLogin = function(e) {
+            e.preventDefault();
+            const pin = document.getElementById('admin-login-pin').value.trim();
+            if (pin === String(state.settings.adminPin)) {
+                state.sessionRole = 'admin';
+                render();
+                showToast('تم تسجيل الدخول إلى الحساب الرئيسي للإدارة', 'success');
+            } else {
+                showToast('الرمز السري للإدارة غير صحيح', 'error');
+            }
+        };
+
+        window.logoutSession = function() {
+            saveBoundDeviceToStorage(null, false);
+            state.deviceLocked = false;
+            state.sessionRole = null;
+            state.activeEmployeeId = null;
+            render();
+        };
+
+        window.switchAdminTab = function(tabId) {
+            state.adminTab = tabId;
+            render();
+        };
+
+        window.updateFilter = function(key, val) {
+            state[key] = val;
+            render();
+        };
+
+        window.updateEmployeeSearch = function(val) {
+            state.employeeSearchQuery = val;
+            const activeEl = document.activeElement;
+            const pos = activeEl ? activeEl.selectionStart : val.length;
+            render();
+            const input = document.querySelector('input[oninput^="updateEmployeeSearch"]');
+            if (input) {
+                input.focus();
+                input.setSelectionRange(pos, pos);
+            }
+        };
+
+        window.updateArchiveMonth = function(val) {
+            state.archiveMonth = val;
+            state.archiveDate = '';
+            render();
+        };
+
+        window.resetArchiveFilters = function() {
+            state.archiveDate = '';
+            state.archiveEmployee = 'all';
+            render();
+        };
+
+        window.handleKioskCheckIn = async function(empId) {
+            await recordEmployeeCheckIn(empId);
+        };
+
+        window.handleKioskCheckOut = async function(empId) {
+            await recordEmployeeCheckOut(empId);
+        };
+
+        window.adminQuickCheckIn = async function(empId) {
+            await recordEmployeeCheckIn(empId);
+        };
+
+        window.adminQuickCheckOut = async function(empId) {
+            await recordEmployeeCheckOut(empId);
+        };
+
+        window.toggleLeaveTimeFields = function(type) {
+            const box = document.getElementById('hourly-leave-fields');
+            if (box) box.style.display = type === 'hourly' ? 'block' : 'none';
+        };
+
+        window.handleAddLeave = async function(e) {
+            e.preventDefault();
+            const type = document.getElementById('lv-type').value;
+            let startTime = '';
+            let endTime = '';
+            if (type === 'hourly') {
+                startTime = parse12To24(
+                    document.getElementById('lvStart-hour').value,
+                    document.getElementById('lvStart-min').value,
+                    document.getElementById('lvStart-period').value
+                );
+                endTime = parse12To24(
+                    document.getElementById('lvEnd-hour').value,
+                    document.getElementById('lvEnd-min').value,
+                    document.getElementById('lvEnd-period').value
+                );
+            }
+
+            await saveLeave({
+                employeeId: document.getElementById('lv-emp').value,
+                type,
+                date: document.getElementById('lv-date').value,
+                startTime,
+                endTime,
+                reason: document.getElementById('lv-reason').value.trim()
+            });
+            showToast('تم تسجيل واعتماد الحالة بنجاح', 'success');
+        };
+
+        window.handleSaveSettings = async function(e) {
+            e.preventDefault();
+            const breakStart = parse12To24(
+                document.getElementById('setBreakStart-hour').value,
+                document.getElementById('setBreakStart-min').value,
+                document.getElementById('setBreakStart-period').value
+            );
+            const breakEnd = parse12To24(
+                document.getElementById('setBreakEnd-hour').value,
+                document.getElementById('setBreakEnd-min').value,
+                document.getElementById('setBreakEnd-period').value
+            );
+            const shiftStart = parse12To24(
+                document.getElementById('setShiftStart-hour').value,
+                document.getElementById('setShiftStart-min').value,
+                document.getElementById('setShiftStart-period').value
+            );
+            const shiftEnd = parse12To24(
+                document.getElementById('setShiftEnd-hour').value,
+                document.getElementById('setShiftEnd-min').value,
+                document.getElementById('setShiftEnd-period').value
+            );
+
+            await saveSettings({
+                breakStart,
+                breakEnd,
+                shiftStart,
+                shiftEnd,
+                graceMinutes: parseInt(document.getElementById('set-grace').value, 10) || 15,
+                centerName: document.getElementById('set-center-name').value.trim(),
+                adminPin: document.getElementById('set-admin-pin').value.trim()
+            });
+            showToast('تم حفظ الإعدادات وتحديث وقت الاستراحة بنجاح', 'success');
+        };
+
+        window.handleLogoFileUpload = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(ev) {
+                const img = new Image();
+                img.onload = async function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 256;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                        else { w = Math.round(w * maxDim / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const compressedDataUrl = canvas.toDataURL('image/png', 0.9);
+                    await saveSettings({ logoUrl: compressedDataUrl });
+                    showToast('تم تحديث شعار المعهد بنجاح', 'success');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // =========================================================================
+        // 10. MAIN RENDER & LIVE CLOCK TICKER
+        // =========================================================================
+        function render() {
+            const root = document.getElementById('app');
+            if (!root) return;
+
+            if (state.sessionRole === 'employee') {
+                root.innerHTML = renderEmployeeKioskView();
+            } else if (state.sessionRole === 'admin') {
+                root.innerHTML = renderAdminWorkspace();
+            } else {
+                root.innerHTML = renderLoginPortal();
+            }
+        }
+
+        setInterval(() => {
+            const clockText = formatLiveClock12();
+            document.querySelectorAll('.live-clock-text').forEach(el => {
+                el.textContent = clockText;
+            });
+        }, 1000);
+
+        // Start Application
+        function setupDesktopAppIcon() {
+            try {
+                const manifest = {
+                    name: state.settings.centerName || 'معهد دار العطاء / فرع العربي',
+                    short_name: 'معهد دار العطاء',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#0a1f44',
+                    theme_color: '#165ed8',
+                    icons: [
+                        { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+                        { src: 'icon-512.jpg', sizes: '512x512', type: 'image/jpeg' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = manifestUrl;
+                document.head.appendChild(link);
+            } catch (e) {
+                console.warn('Manifest setup warning:', e);
+            }
+        }
+
+        setupDesktopAppIcon();
+        initDataLayer();
+    </script>
+</body>
+</html>
